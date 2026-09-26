@@ -5,14 +5,13 @@ import nodemailer from 'nodemailer';
 
 export const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.titan.email',
-  port: Number(process.env.SMTP_PORT) || 465,
+  port: Number(process.env.SMTP_PORT) || 587,
   secure: process.env.SMTP_SECURE !== 'false',
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASSWORD,
   },
-  pool: true,
-  maxConnections: 3,
+  
   // Without these, a blocked port or unreachable host can hang indefinitely.
   // These cap it so a bad SMTP connection fails fast instead of hanging.
   connectionTimeout: 10_000, // time to establish the TCP connection
