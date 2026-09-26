@@ -24,3 +24,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+/* Force country list text to black */
+.react-tel-input .country-list .country {
+  color: #111827 !important; /* Tailwind gray-900 */
+  opacity: 1 !important;
+}
+
+/* Selected country */
+.react-tel-input .country-list .country.highlight {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+}

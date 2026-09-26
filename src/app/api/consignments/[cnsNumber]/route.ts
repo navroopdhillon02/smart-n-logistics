@@ -1,0 +1,249 @@
+// 📁 FILE LOCATION: src/app/api/consignments/[cnsNumber]/route.ts
+// COMPLETE FILE — replace your entire file with this, don't merge piece by piece.
+
+import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
+import connectDB from '@/lib/mongodb';
+import Consignment from '@/models/Consignment';
+import User from '@/models/User';
+import { getUserFromRequest } from '@/lib/auth';
+import { notifyConsignmentUpdate } from '@/lib/notifications/notify-consignment';
+
+// GET single consignment (PUBLIC — for customer tracking, no auth required)
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ cnsNumber: string }> }
+) {
+  try {
+    await connectDB();
+    const { cnsNumber } = await params;
+
+    const consignment: any = await Consignment.findOne({
+      cnsNumber: cnsNumber.trim(),
+    }).lean();
+
+    if (!consignment) {
+      return NextResponse.json(
+        { success: false, error: 'CNS number not found' },
+        { status: 404 }
+      );
+    }
+
+    const userIds = new Set<string>();
+    for (const u of consignment.trackingUpdates || []) {
+      if (u.updatedBy && mongoose.isValidObjectId(u.updatedBy)) {
+        userIds.add(String(u.updatedBy));
+      }
+    }
+
+    const users = await User.find({ _id: { $in: Array.from(userIds) } })
+      .select('name')
+      .lean();
+    const userMap = new Map(users.map((u: any) => [String(u._id), { name: u.name }]));
+
+    const resolveUser = (who: any) => {
+      if (!who) return null;
+      if (mongoose.isValidObjectId(who)) {
+        return userMap.get(String(who)) || null;
+      }
+      return { name: String(who) };
+    };
+
+    consignment.trackingUpdates = (consignment.trackingUpdates || []).map((u: any) => ({
+      ...u,
+      updatedBy: resolveUser(u.updatedBy),
+    }));
+
+    return NextResponse.json({ success: true, consignment });
+  } catch (error) {
+    console.error('GET single consignment error:', error);
+    return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
+  }
+}
+
+// PUT — add tracking update, edit lorry number, edit consignee email, or add/edit POD (auth required)
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: Promise<{ cnsNumber: string }> }
+) {
+  try {
+    await connectDB();
+    const authUser = getUserFromRequest(req);
+
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const { cnsNumber } = await params;
+
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, error: 'Request body is not valid JSON' },
+        { status: 400 }
+      );
+    }
+
+    // ── Lorry-number-only edit — no tracking push, no notification ──────
+    if (body.onlyLorryUpdate) {
+      if (!body.lorryNo?.trim()) {
+        return NextResponse.json(
+          { success: false, error: 'Lorry number is required' },
+          { status: 400 }
+        );
+      }
+
+      const consignment = await Consignment.findOneAndUpdate(
+        { cnsNumber: cnsNumber.trim() },
+        { lorryNo: body.lorryNo.trim() },
+        { new: true }
+      );
+
+      if (!consignment) {
+        return NextResponse.json(
+          { success: false, error: 'CNS number not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({ success: true, consignment });
+    }
+
+    // ── Consignee email-only edit — no tracking push, no notification ──
+    if (body.onlyEmailUpdate) {
+      const email = (body.consigneeEmail || '').trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return NextResponse.json(
+          { success: false, error: 'Enter a valid email address' },
+          { status: 400 }
+        );
+      }
+
+      const consignment = await Consignment.findOneAndUpdate(
+        { cnsNumber: cnsNumber.trim() },
+        { consigneeEmail: email },
+        { new: true }
+      );
+
+      if (!consignment) {
+        return NextResponse.json(
+          { success: false, error: 'CNS number not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({ success: true, consignment });
+    }
+
+    // ── POD (Proof of Delivery) update — no tracking push, no notification ──
+    if (body.onlyPodUpdate) {
+      const existing = (await Consignment.findOne({ cnsNumber: cnsNumber.trim() })) as any;
+      if (!existing) {
+        return NextResponse.json(
+          { success: false, error: 'CNS number not found' },
+          { status: 404 }
+        );
+      }
+
+      if (existing.currentStatus !== 'Delivered') {
+        return NextResponse.json(
+          { success: false, error: 'POD can only be added once the consignment is marked Delivered' },
+          { status: 400 }
+        );
+      }
+
+      const podImages: string[] = Array.isArray(body.podImages) ? body.podImages : [];
+
+      const consignment = await Consignment.findOneAndUpdate(
+        { cnsNumber: cnsNumber.trim() },
+        {
+          podImages,
+          podImage: podImages[0] || '',
+          podRemarks: body.podRemarks || '',
+          podUploadedAt: new Date(),
+          podUploadedBy: authUser.userId,
+        },
+        { new: true }
+      );
+
+      return NextResponse.json({ success: true, consignment });
+    }
+
+    // ── Normal tracking update — the ONLY branch that pushes to
+    //    trackingUpdates and sends the customer a notification ──────────
+    const { location, status, remarks } = body;
+
+    if (!location || !status) {
+      return NextResponse.json(
+        { success: false, error: 'location and status are required for a tracking update' },
+        { status: 400 }
+      );
+    }
+
+    const consignment = await Consignment.findOneAndUpdate(
+      { cnsNumber: cnsNumber.trim() },
+      {
+        currentStatus: status,
+        $push: {
+          trackingUpdates: {
+            location,
+            status,
+            remarks,
+            updatedBy: authUser.userId,
+            timestamp: new Date(),
+          },
+        },
+      },
+      { new: true }
+    );
+
+    if (!consignment) {
+      return NextResponse.json(
+        { success: false, error: 'CNS number not found' },
+        { status: 404 }
+      );
+    }
+
+    // ── Fire customer notification in the BACKGROUND — email only ──────
+    // Deliberately NOT awaited — a slow/misconfigured SMTP provider must
+    // never delay or break the tracking update itself.
+    const c = consignment as any;
+    notifyConsignmentUpdate({
+      cnsNumber: c.cnsNumber,
+      status,
+      location,
+      remarks,
+      email: c.consigneeEmail,
+      customerName: c.consigneeName,
+    })
+      .then(async (notification) => {
+        const logEntries: any[] = [];
+        if (notification.email.attempted) {
+          logEntries.push({
+            channel: 'email',
+            status,
+            to: c.consigneeEmail,
+            success: notification.email.success,
+            error: notification.email.error,
+            sentAt: new Date(),
+          });
+        }
+        if (logEntries.length) {
+          await Consignment.findOneAndUpdate(
+            { cnsNumber: cnsNumber.trim() },
+            { $push: { notificationLog: { $each: logEntries } } }
+          );
+        }
+      })
+      .catch((err) => {
+        console.error(`[notify] Background notification crashed for ${c.cnsNumber}:`, err);
+      });
+
+    return NextResponse.json({ success: true, consignment });
+  } catch (error) {
+    console.error('PUT consignment error:', error);
+    return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
+  }
+}

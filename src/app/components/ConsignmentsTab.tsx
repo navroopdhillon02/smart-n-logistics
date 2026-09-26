@@ -1,0 +1,1034 @@
+// 📁 FILE LOCATION: src/app/components/ConsignmentsTab.tsx
+// (REPLACES your current file — added: consigneeEmail input on the create
+// form, and an editable "Consignee Email" field in the detail view, mirroring
+// your existing Lorry No. edit pattern exactly.)
+
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { Camera, FileText, X } from 'lucide-react';
+
+const STATUS_COLORS: Record<string, string> = {
+  'Booked': 'bg-blue-100 text-blue-800',
+  'In Transit': 'bg-yellow-100 text-yellow-800',
+  'Out for Delivery': 'bg-orange-100 text-orange-800',
+  'Delivered': 'bg-green-100 text-green-800',
+  'Delayed': 'bg-red-100 text-red-800',
+};
+
+const STATUSES = ['Booked', 'In Transit', 'Out for Delivery', 'Delivered', 'Delayed'];
+const MAX_POD_IMAGES = 6;
+
+function authHeaders() {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('adminToken') : null;
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+function nameOf(who: any): string {
+  if (!who) return 'Unknown';
+  if (typeof who === 'string') return who;
+  return who.name || 'Unknown';
+}
+
+function podImagesOf(c: any): string[] {
+  if (!c) return [];
+  if (Array.isArray(c.podImages) && c.podImages.length > 0) return c.podImages;
+  if (c.podImage) return [c.podImage];
+  return [];
+}
+
+export default function ConsignmentsTab({
+  theme,
+  adminName,
+  role,
+}: {
+  theme: 'light' | 'dark';
+  adminName: string;
+  role: 'head' | 'employee';
+}) {
+  const dark = theme === 'dark';
+  const isHead = role === 'head';
+  const card = dark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200';
+  const text = dark ? 'text-white' : 'text-gray-900';
+  const sub = dark ? 'text-gray-400' : 'text-gray-600';
+  const input = dark
+    ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
+    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400';
+
+  const [consignments, setConsignments] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<any>(null);
+  const [view, setView] = useState<'list' | 'create' | 'update'>('list');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [submitMsg, setSubmitMsg] = useState('');
+
+  const [editingLorry, setEditingLorry] = useState(false);
+  const [lorryValue, setLorryValue] = useState('');
+  const [lorryMsg, setLorryMsg] = useState('');
+  const [lorrySaving, setLorrySaving] = useState(false);
+
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [emailValue, setEmailValue] = useState('');
+  const [emailMsg, setEmailMsg] = useState('');
+  const [emailSaving, setEmailSaving] = useState(false);
+
+  const [showPodForm, setShowPodForm] = useState(false);
+  const [podImages, setPodImages] = useState<string[]>([]);
+  const [podRemarksValue, setPodRemarksValue] = useState('');
+  const [podSaving, setPodSaving] = useState(false);
+  const [podMsg, setPodMsg] = useState('');
+  const [openPodOnSelect, setOpenPodOnSelect] = useState(false);
+
+  const podCameraInputRef = useRef<HTMLInputElement>(null);
+  const podGalleryInputRef = useRef<HTMLInputElement>(null);
+
+  const [createForm, setCreateForm] = useState({
+    cnsNumber: '',
+    date: new Date().toISOString().split('T')[0],
+    consignorName: '',
+    fromAddress: '',
+    fromState: '',
+    consignorPhone: '',
+    consignorGSTNo: '',
+    consigneeName: '',
+    toAddress: '',
+    toState: '',
+    consigneePhone: '',
+    consigneeEmail: '',
+    consigneeGSTNo: '',
+    packages: '',
+    packing: '',
+    actualWeight: '',
+    chargedWeight: '',
+    declaredValue: '',
+    description: '',
+    lorryNo: '',
+    eWayBillNo: '',
+    invoiceNo: '',
+    freight: '',
+    grandTotal: '',
+    basisOfBooking: 'To Pay',
+  });
+
+  const [updateForm, setUpdateForm] = useState({
+    location: '',
+    status: 'In Transit',
+    remarks: '',
+  });
+
+  const fetchConsignments = async () => {
+    try {
+      const res = await fetch('/api/consignments', {
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (data.success) setConsignments(data.consignments);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchConsignments(); }, []);
+
+  useEffect(() => {
+    setLorryValue(selected?.lorryNo || '');
+    setEditingLorry(false);
+    setLorryMsg('');
+
+    setEmailValue(selected?.consigneeEmail || '');
+    setEditingEmail(false);
+    setEmailMsg('');
+  }, [selected?._id]);
+
+  useEffect(() => {
+    setPodImages(podImagesOf(selected));
+    setPodRemarksValue(selected?.podRemarks || '');
+    setPodMsg('');
+    if (openPodOnSelect) {
+      setShowPodForm(true);
+      setOpenPodOnSelect(false);
+    } else {
+      setShowPodForm(false);
+    }
+  }, [selected?._id]);
+
+  const addPodFiles = (fileList: FileList | null) => {
+    if (!fileList) return;
+    const files = Array.from(fileList).slice(0, MAX_POD_IMAGES - podImages.length);
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setPodImages((prev) => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removePodImage = (index: number) => {
+    setPodImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSavePod = async () => {
+    if (!selected) return;
+    if (podImages.length === 0 && !podRemarksValue.trim()) {
+      setPodMsg('❌ Add a photo or a note before saving');
+      return;
+    }
+    setPodSaving(true);
+    setPodMsg('');
+    try {
+      const res = await fetch(`/api/consignments/${selected.cnsNumber}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          onlyPodUpdate: true,
+          podImages,
+          podRemarks: podRemarksValue.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSelected(data.consignment);
+        fetchConsignments();
+        setShowPodForm(false);
+        setPodMsg('✅ POD saved');
+        setTimeout(() => setPodMsg(''), 2500);
+      } else {
+        setPodMsg(`❌ ${data.error}`);
+      }
+    } catch {
+      setPodMsg('❌ Something went wrong');
+    } finally {
+      setPodSaving(false);
+    }
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitMsg('');
+    try {
+      const res = await fetch('/api/consignments', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(createForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSubmitMsg('✅ Consignment created successfully!');
+        fetchConsignments();
+        setTimeout(() => {
+          setSubmitMsg('');
+          setView('list');
+        }, 2000);
+      } else {
+        setSubmitMsg(`❌ ${data.error}`);
+      }
+    } catch {
+      setSubmitMsg('❌ Something went wrong');
+    }
+  };
+
+  const handleAddUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    setSubmitMsg('');
+    try {
+      const res = await fetch(`/api/consignments/${selected.cnsNumber}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify(updateForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSubmitMsg('✅ Tracking updated!');
+        setSelected(data.consignment);
+        fetchConsignments();
+        setUpdateForm({ location: '', status: 'In Transit', remarks: '' });
+        setTimeout(() => setSubmitMsg(''), 3000);
+      } else {
+        setSubmitMsg(`❌ ${data.error}`);
+      }
+    } catch {
+      setSubmitMsg('❌ Something went wrong');
+    }
+  };
+
+  const handleSaveLorry = async () => {
+    if (!selected) return;
+    if (!lorryValue.trim()) {
+      setLorryMsg('❌ Lorry number cannot be empty');
+      return;
+    }
+    setLorrySaving(true);
+    setLorryMsg('');
+    try {
+      const res = await fetch(`/api/consignments/${selected.cnsNumber}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify({ onlyLorryUpdate: true, lorryNo: lorryValue.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSelected(data.consignment);
+        fetchConsignments();
+        setEditingLorry(false);
+        setLorryMsg('✅ Lorry number updated');
+        setTimeout(() => setLorryMsg(''), 2500);
+      } else {
+        setLorryMsg(`❌ ${data.error}`);
+      }
+    } catch {
+      setLorryMsg('❌ Something went wrong');
+    } finally {
+      setLorrySaving(false);
+    }
+  };
+
+  const handleSaveEmail = async () => {
+    if (!selected) return;
+    const trimmed = emailValue.trim();
+    if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setEmailMsg('❌ Enter a valid email address');
+      return;
+    }
+    setEmailSaving(true);
+    setEmailMsg('');
+    try {
+      const res = await fetch(`/api/consignments/${selected.cnsNumber}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify({ onlyEmailUpdate: true, consigneeEmail: trimmed }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSelected(data.consignment);
+        fetchConsignments();
+        setEditingEmail(false);
+        setEmailMsg('✅ Email updated');
+        setTimeout(() => setEmailMsg(''), 2500);
+      } else {
+        setEmailMsg(`❌ ${data.error}`);
+      }
+    } catch {
+      setEmailMsg('❌ Something went wrong');
+    } finally {
+      setEmailSaving(false);
+    }
+  };
+
+  const filtered = consignments.filter(c =>
+    c.cnsNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.consignorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.consigneeName.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (view === 'list') return (
+    <div>
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <input
+          type="text"
+          placeholder="Search CNS number, consignor, consignee..."
+          value={searchTerm}
+          onChange={e => setSearchTerm(e.target.value)}
+          className={`flex-1 px-4 py-2 rounded-lg border text-sm ${input}`}
+        />
+        <button
+          onClick={() => setView('create')}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg transition text-sm whitespace-nowrap"
+        >
+          + New Consignment
+        </button>
+      </div>
+
+      {loading ? (
+        <p className={sub}>Loading...</p>
+      ) : filtered.length === 0 ? (
+        <div className={`${card} border rounded-lg p-10 text-center`}>
+          <p className={`${sub} text-lg`}>No consignments found</p>
+          <button onClick={() => setView('create')} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+            Create First Consignment
+          </button>
+        </div>
+      ) : (
+        <div className={`${card} border rounded-lg overflow-hidden`}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className={dark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}>
+                  <th className="px-4 py-3 text-left font-semibold">CNS No.</th>
+                  <th className="px-4 py-3 text-left font-semibold">From</th>
+                  <th className="px-4 py-3 text-left font-semibold">To</th>
+                  <th className="px-4 py-3 text-left font-semibold">Status</th>
+                  <th className="px-4 py-3 text-left font-semibold">Date</th>
+                  {isHead && <th className="px-4 py-3 text-left font-semibold">Booked By</th>}
+                  <th className="px-4 py-3 text-left font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${dark ? 'divide-gray-700' : 'divide-gray-200'}`}>
+                {filtered.map(c => {
+                  const hasPod = podImagesOf(c).length > 0 || !!c.podRemarks;
+                  return (
+                    <tr key={c._id} className={dark ? 'hover:bg-gray-700/50' : 'hover:bg-gray-50'}>
+                      <td className={`px-4 py-3 font-bold ${text}`}>{c.cnsNumber}</td>
+                      <td className={`px-4 py-3 ${sub}`}>{c.consignorName}<br/><span className="text-xs">{c.fromState}</span></td>
+                      <td className={`px-4 py-3 ${sub}`}>{c.consigneeName}<br/><span className="text-xs">{c.toState}</span></td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-1 rounded text-xs font-semibold ${STATUS_COLORS[c.currentStatus] || ''}`}>
+                          {c.currentStatus}
+                        </span>
+                      </td>
+                      <td className={`px-4 py-3 text-xs ${sub}`}>
+                        {new Date(c.date).toLocaleDateString('en-IN')}
+                      </td>
+                      {isHead && (
+                        <td className={`px-4 py-3 text-xs font-semibold ${text}`}>
+                          {nameOf(c.createdBy)}
+                        </td>
+                      )}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => { setSelected(c); setView('update'); }}
+                            className="bg-gray-900 hover:bg-gray-700 text-white text-xs px-3 py-1.5 rounded font-semibold transition"
+                          >
+                            Update
+                          </button>
+                          {c.currentStatus === 'Delivered' && (
+                            <button
+                              onClick={() => { setOpenPodOnSelect(true); setSelected(c); setView('update'); }}
+                              title={hasPod ? 'View / edit POD' : 'Add POD'}
+                              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded border transition ${
+                                hasPod
+                                  ? 'text-green-500 border-green-500/40 hover:bg-green-500/10'
+                                  : `${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`
+                              }`}
+                            >
+                              <FileText size={14} />
+                              POD
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  if (view === 'create') return (
+    <div>
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => setView('list')} className={`${sub} hover:${text} text-sm`}>
+          ← Back
+        </button>
+        <h2 className={`font-bold text-xl ${text}`}>New Consignment</h2>
+      </div>
+
+      <form onSubmit={handleCreate} className={`${card} border rounded-lg p-6 space-y-6`}>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={`block text-xs font-bold mb-1 ${sub}`}>CNS NUMBER *</label>
+            <input required value={createForm.cnsNumber}
+              onChange={e => setCreateForm(p => ({ ...p, cnsNumber: e.target.value }))}
+              placeholder="e.g. 11389"
+              className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+          </div>
+          <div>
+            <label className={`block text-xs font-bold mb-1 ${sub}`}>DATE</label>
+            <input type="date" value={createForm.date}
+              onChange={e => setCreateForm(p => ({ ...p, date: e.target.value }))}
+              className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+          </div>
+        </div>
+
+        <div>
+          <p className="text-blue-500 font-bold text-sm mb-3 uppercase tracking-wider">Consignor (Sender)</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>NAME *</label>
+              <input required value={createForm.consignorName}
+                onChange={e => setCreateForm(p => ({ ...p, consignorName: e.target.value }))}
+                placeholder="Company or person name"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>PHONE</label>
+              <input value={createForm.consignorPhone}
+                onChange={e => setCreateForm(p => ({ ...p, consignorPhone: e.target.value }))}
+                placeholder="+91 XXXXX XXXXX"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>ADDRESS</label>
+              <input value={createForm.fromAddress}
+                onChange={e => setCreateForm(p => ({ ...p, fromAddress: e.target.value }))}
+                placeholder="Full address"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>STATE</label>
+              <input value={createForm.fromState}
+                onChange={e => setCreateForm(p => ({ ...p, fromState: e.target.value }))}
+                placeholder="Maharashtra"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>GST NO.</label>
+              <input value={createForm.consignorGSTNo}
+                onChange={e => setCreateForm(p => ({ ...p, consignorGSTNo: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-green-500 font-bold text-sm mb-3 uppercase tracking-wider">Consignee (Receiver)</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>NAME *</label>
+              <input required value={createForm.consigneeName}
+                onChange={e => setCreateForm(p => ({ ...p, consigneeName: e.target.value }))}
+                placeholder="Company or person name"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>PHONE</label>
+              <input value={createForm.consigneePhone}
+                onChange={e => setCreateForm(p => ({ ...p, consigneePhone: e.target.value }))}
+                placeholder="+91 XXXXX XXXXX"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>EMAIL (for tracking update notifications)</label>
+              <input type="email" value={createForm.consigneeEmail}
+                onChange={e => setCreateForm(p => ({ ...p, consigneeEmail: e.target.value }))}
+                placeholder="customer@example.com"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>ADDRESS</label>
+              <input value={createForm.toAddress}
+                onChange={e => setCreateForm(p => ({ ...p, toAddress: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>STATE</label>
+              <input value={createForm.toState}
+                onChange={e => setCreateForm(p => ({ ...p, toState: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>GST NO.</label>
+              <input value={createForm.consigneeGSTNo}
+                onChange={e => setCreateForm(p => ({ ...p, consigneeGSTNo: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-yellow-500 font-bold text-sm mb-3 uppercase tracking-wider">Cargo Details</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>PACKAGES</label>
+              <input type="number" value={createForm.packages}
+                onChange={e => setCreateForm(p => ({ ...p, packages: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>PACKING</label>
+              <input value={createForm.packing}
+                onChange={e => setCreateForm(p => ({ ...p, packing: e.target.value }))}
+                placeholder="Boxes, Pallets..."
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>ACTUAL WEIGHT (kg)</label>
+              <input value={createForm.actualWeight}
+                onChange={e => setCreateForm(p => ({ ...p, actualWeight: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>CHARGED WEIGHT (kg)</label>
+              <input value={createForm.chargedWeight}
+                onChange={e => setCreateForm(p => ({ ...p, chargedWeight: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>DECLARED VALUE (₹)</label>
+              <input value={createForm.declaredValue}
+                onChange={e => setCreateForm(p => ({ ...p, declaredValue: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>LORRY NO.</label>
+              <input value={createForm.lorryNo}
+                onChange={e => setCreateForm(p => ({ ...p, lorryNo: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>E-WAY BILL NO.</label>
+              <input value={createForm.eWayBillNo}
+                onChange={e => setCreateForm(p => ({ ...p, eWayBillNo: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>INVOICE NO.</label>
+              <input value={createForm.invoiceNo}
+                onChange={e => setCreateForm(p => ({ ...p, invoiceNo: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>BASIS OF BOOKING</label>
+              <select value={createForm.basisOfBooking}
+                onChange={e => setCreateForm(p => ({ ...p, basisOfBooking: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}>
+                <option>To Pay</option>
+                <option>TBB</option>
+                <option>Paid</option>
+              </select>
+            </div>
+          </div>
+          <div className="mt-4">
+            <label className={`block text-xs font-bold mb-1 ${sub}`}>DESCRIPTION OF GOODS</label>
+            <input value={createForm.description}
+              onChange={e => setCreateForm(p => ({ ...p, description: e.target.value }))}
+              placeholder="What is being shipped?"
+              className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+          </div>
+        </div>
+
+        <div>
+          <p className="text-purple-500 font-bold text-sm mb-3 uppercase tracking-wider">Charges</p>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>FREIGHT (₹)</label>
+              <input type="number" value={createForm.freight}
+                onChange={e => setCreateForm(p => ({ ...p, freight: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>GRAND TOTAL (₹)</label>
+              <input type="number" value={createForm.grandTotal}
+                onChange={e => setCreateForm(p => ({ ...p, grandTotal: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+          </div>
+        </div>
+
+        {submitMsg && (
+          <div className={`px-4 py-3 rounded-lg text-sm font-semibold ${
+            submitMsg.startsWith('✅')
+              ? 'bg-green-100 text-green-800'
+              : 'bg-red-100 text-red-800'
+          }`}>
+            {submitMsg}
+          </div>
+        )}
+
+        <div className="flex gap-3">
+          <button type="button" onClick={() => setView('list')}
+            className={`flex-1 py-3 rounded-lg font-semibold border text-sm ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-600'}`}>
+            Cancel
+          </button>
+          <button type="submit"
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold text-sm transition">
+            Create Consignment
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 mb-6 flex-wrap">
+        <button onClick={() => { setView('list'); setSelected(null); }}
+          className={`${sub} hover:${text} text-sm`}>
+          ← Back
+        </button>
+        <h2 className={`font-bold text-xl ${text}`}>CNS: {selected?.cnsNumber}</h2>
+        <span className={`px-3 py-1 rounded-full text-xs font-bold ${STATUS_COLORS[selected?.currentStatus] || ''}`}>
+          {selected?.currentStatus}
+        </span>
+        {isHead && (
+          <span className={`text-xs ${sub}`}>
+            Booked by <span className={`font-semibold ${text}`}>{nameOf(selected?.createdBy)}</span>
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`${card} border rounded-lg p-5`}>
+          <h3 className={`font-bold mb-4 ${text}`}>Consignment Details</h3>
+          <div className="space-y-3 text-sm">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <p className={`text-xs ${sub}`}>From</p>
+                <p className={`font-semibold ${text}`}>{selected?.consignorName}</p>
+                <p className={sub}>{selected?.fromAddress}</p>
+                <p className={sub}>{selected?.fromState}</p>
+              </div>
+              <div>
+                <p className={`text-xs ${sub}`}>To</p>
+                <p className={`font-semibold ${text}`}>{selected?.consigneeName}</p>
+                <p className={sub}>{selected?.toAddress}</p>
+                <p className={sub}>{selected?.toState}</p>
+              </div>
+            </div>
+            <hr className={dark ? 'border-gray-700' : 'border-gray-200'} />
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <p className={`text-xs ${sub}`}>Packages</p>
+                <p className={`font-bold ${text}`}>{selected?.packages || '-'}</p>
+              </div>
+              <div>
+                <p className={`text-xs ${sub}`}>Weight</p>
+                <p className={`font-bold ${text}`}>{selected?.actualWeight ? `${selected.actualWeight} kg` : '-'}</p>
+              </div>
+              <div>
+                <p className={`text-xs ${sub}`}>Total</p>
+                <p className={`font-bold ${text}`}>{selected?.grandTotal ? `₹${selected.grandTotal}` : '-'}</p>
+              </div>
+            </div>
+
+            <div className={`flex items-center justify-between gap-3 p-3 rounded-lg ${dark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+              <div className="flex-1">
+                <p className={`text-xs ${sub} mb-1`}>Lorry No.</p>
+                {editingLorry ? (
+                  <input
+                    autoFocus
+                    value={lorryValue}
+                    onChange={e => setLorryValue(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleSaveLorry(); if (e.key === 'Escape') { setEditingLorry(false); setLorryValue(selected?.lorryNo || ''); } }}
+                    placeholder="Enter lorry number"
+                    className={`w-full px-2 py-1.5 rounded border text-sm font-semibold ${input}`}
+                  />
+                ) : (
+                  <p className={`font-semibold ${text}`}>{selected?.lorryNo || 'Not set'}</p>
+                )}
+              </div>
+
+              {editingLorry ? (
+                <div className="flex gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleSaveLorry}
+                    disabled={lorrySaving}
+                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 rounded transition"
+                  >
+                    {lorrySaving ? 'Saving...' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditingLorry(false); setLorryValue(selected?.lorryNo || ''); setLorryMsg(''); }}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded border transition ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-600'}`}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingLorry(true)}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded border flex-shrink-0 transition ${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-600' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+            {lorryMsg && (
+              <p className={`text-xs font-semibold ${lorryMsg.startsWith('✅') ? 'text-green-600' : 'text-red-600'}`}>
+                {lorryMsg}
+              </p>
+            )}
+
+            <div className={`flex items-center justify-between gap-3 p-3 rounded-lg ${dark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+              <div className="flex-1">
+                <p className={`text-xs ${sub} mb-1`}>Consignee Email (for update notifications)</p>
+                {editingEmail ? (
+                  <input
+                    autoFocus
+                    type="email"
+                    value={emailValue}
+                    onChange={e => setEmailValue(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleSaveEmail(); if (e.key === 'Escape') { setEditingEmail(false); setEmailValue(selected?.consigneeEmail || ''); } }}
+                    placeholder="customer@example.com"
+                    className={`w-full px-2 py-1.5 rounded border text-sm font-semibold ${input}`}
+                  />
+                ) : (
+                  <p className={`font-semibold ${text}`}>{selected?.consigneeEmail || 'Not set'}</p>
+                )}
+              </div>
+
+              {editingEmail ? (
+                <div className="flex gap-2 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleSaveEmail}
+                    disabled={emailSaving}
+                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 rounded transition"
+                  >
+                    {emailSaving ? 'Saving...' : 'Save'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditingEmail(false); setEmailValue(selected?.consigneeEmail || ''); setEmailMsg(''); }}
+                    className={`text-xs font-semibold px-3 py-1.5 rounded border transition ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-600'}`}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingEmail(true)}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded border flex-shrink-0 transition ${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-600' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+                >
+                  Edit
+                </button>
+              )}
+            </div>
+            {emailMsg && (
+              <p className={`text-xs font-semibold ${emailMsg.startsWith('✅') ? 'text-green-600' : 'text-red-600'}`}>
+                {emailMsg}
+              </p>
+            )}
+
+            {selected?.description && (
+              <p className={sub}> Goods: <span className={`font-semibold ${text}`}>{selected.description}</span></p>
+            )}
+
+            {selected?.currentStatus === 'Delivered' && (
+              <div className={`p-3 rounded-lg ${dark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <p className={`flex items-center gap-1.5 text-xs font-bold ${sub}`}>
+                    <FileText size={14} />
+                    Proof of Delivery
+                  </p>
+                  {!showPodForm && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPodForm(true)}
+                      className={`text-xs font-semibold px-3 py-1.5 rounded border transition ${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-600' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+                    >
+                      {podImagesOf(selected).length > 0 || selected?.podRemarks ? 'Edit POD' : '+ Add POD'}
+                    </button>
+                  )}
+                </div>
+
+                {!showPodForm && (podImagesOf(selected).length > 0 || selected?.podRemarks) && (
+                  <div className="space-y-2">
+                    {podImagesOf(selected).length > 0 && (
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        {podImagesOf(selected).map((img: string, i: number) => (
+                          <img
+                            key={i}
+                            src={img}
+                            alt={`Proof of delivery ${i + 1}`}
+                            className="aspect-square w-full object-cover rounded-lg border border-gray-600"
+                          />
+                        ))}
+                      </div>
+                    )}
+                    {selected.podRemarks && (
+                      <p className={`text-sm ${text}`}>{selected.podRemarks}</p>
+                    )}
+                    {selected.podUploadedAt && (
+                      <p className={`text-xs ${sub}`}>
+                        Added {new Date(selected.podUploadedAt).toLocaleString('en-IN')}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {!showPodForm && podImagesOf(selected).length === 0 && !selected?.podRemarks && (
+                  <p className={`text-xs ${sub}`}>No POD added yet.</p>
+                )}
+
+                {showPodForm && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className={`block text-xs font-bold mb-1 ${sub}`}>DELIVERY PHOTOS</label>
+
+                      <input
+                        ref={podCameraInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        onChange={e => { addPodFiles(e.target.files); e.target.value = ''; }}
+                      />
+                      <input
+                        ref={podGalleryInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={e => { addPodFiles(e.target.files); e.target.value = ''; }}
+                      />
+
+                      <div className="flex gap-2 mb-3">
+                        <button
+                          type="button"
+                          onClick={() => podCameraInputRef.current?.click()}
+                          disabled={podImages.length >= MAX_POD_IMAGES}
+                          className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-600' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+                        >
+                          <Camera size={14} /> Take Photo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => podGalleryInputRef.current?.click()}
+                          disabled={podImages.length >= MAX_POD_IMAGES}
+                          className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-600' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+                        >
+                          <FileText size={14} /> Choose Photos
+                        </button>
+                      </div>
+
+                      {podImages.length > 0 && (
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                          {podImages.map((img, i) => (
+                            <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-gray-600">
+                              <img src={img} alt={`POD ${i + 1}`} className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() => removePodImage(i)}
+                                title="Remove photo"
+                                className="absolute top-1 right-1 bg-black/70 hover:bg-black rounded-full p-1 transition"
+                              >
+                                <X size={12} className="text-white" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <p className={`text-xs mt-1 ${sub}`}>{podImages.length}/{MAX_POD_IMAGES} photos</p>
+                    </div>
+
+                    <div>
+                      <label className={`block text-xs font-bold mb-1 ${sub}`}>NOTES (receiver name, etc.)</label>
+                      <input
+                        value={podRemarksValue}
+                        onChange={e => setPodRemarksValue(e.target.value)}
+                        placeholder="Received by..."
+                        className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}
+                      />
+                    </div>
+                    {podMsg && (
+                      <p className={`text-xs font-semibold ${podMsg.startsWith('✅') ? 'text-green-600' : 'text-red-600'}`}>
+                        {podMsg}
+                      </p>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSavePod}
+                        disabled={podSaving}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded transition"
+                      >
+                        {podSaving ? 'Saving...' : 'Save POD'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPodForm(false);
+                          setPodMsg('');
+                          setPodImages(podImagesOf(selected));
+                          setPodRemarksValue(selected?.podRemarks || '');
+                        }}
+                        className={`text-xs font-semibold px-4 py-2 rounded border transition ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-600'}`}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className={`${card} border rounded-lg p-5`}>
+          <h3 className={`font-bold mb-4 ${text}`}>Add Tracking Update</h3>
+          <form onSubmit={handleAddUpdate} className="space-y-4">
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>CURRENT LOCATION *</label>
+              <input required value={updateForm.location}
+                onChange={e => setUpdateForm(p => ({ ...p, location: e.target.value }))}
+                placeholder="e.g. Nashik, Mumbai Highway, Destination Hub"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>STATUS *</label>
+              <select value={updateForm.status}
+                onChange={e => setUpdateForm(p => ({ ...p, status: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}>
+                {STATUSES.map(s => <option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>REMARKS</label>
+              <input value={updateForm.remarks}
+                onChange={e => setUpdateForm(p => ({ ...p, remarks: e.target.value }))}
+                placeholder="Optional note..."
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            {submitMsg && (
+              <div className={`px-3 py-2 rounded text-sm font-semibold ${
+                submitMsg.startsWith('✅') ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+              }`}>
+                {submitMsg}
+              </div>
+            )}
+            <button type="submit"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold text-sm transition">
+              Add Update
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div className={`${card} border rounded-lg p-5 mt-6`}>
+        <h3 className={`font-bold mb-4 ${text}`}>Tracking History</h3>
+        <div className="space-y-3">
+          {[...( selected?.trackingUpdates || [])].reverse().map((u: any, i: number) => (
+            <div key={i} className={`flex gap-3 p-3 rounded-lg ${dark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+              <div className={`w-3 h-3 rounded-full mt-1 flex-shrink-0 ${i === 0 ? 'bg-green-500' : 'bg-gray-400'}`} />
+              <div className="flex-1">
+                <div className="flex justify-between flex-wrap gap-1">
+                  <div>
+                    <span className={`font-semibold text-sm ${text}`}>{u.location}</span>
+                    <span className={`ml-2 px-2 py-0.5 rounded text-xs font-semibold ${STATUS_COLORS[u.status] || ''}`}>
+                      {u.status}
+                    </span>
+                  </div>
+                  <span className={`text-xs ${sub}`}>
+                    {new Date(u.timestamp).toLocaleString('en-IN', {
+                      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+                    })}
+                  </span>
+                </div>
+                {u.remarks && <p className={`text-xs ${sub} mt-1`}>{u.remarks}</p>}
+                {isHead && (
+                  <p className={`text-xs ${sub} mt-0.5`}>Updated by: {nameOf(u.updatedBy)}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
