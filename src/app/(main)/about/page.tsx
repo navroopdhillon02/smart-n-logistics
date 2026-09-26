@@ -46,7 +46,7 @@ const stats = [
   { target: 2020, suffix: '', label: 'Founded', numeric: true },
   { target: 20, suffix: '+', label: 'Yrs Leadership Experience', numeric: true },
   { value: 'Pan India', label: 'Coverage', numeric: false },
-  { target: 35, suffix: '+', label: 'Industrial Clients', numeric: true },
+  { target: 175, suffix: '+', label: 'Industrial Clients', numeric: true },
 ];
 
 export default function AboutPage() {

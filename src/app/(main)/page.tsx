@@ -101,7 +101,7 @@ const IconTruck = ({ className = 'w-6 h-6' }: IconProps) => (
 const stats = [
   { icon: IconClock, target: 20, suffix: '+', label: 'Years of Experience', numeric: true },
   { icon: IconMap, value: 'Pan India', label: 'Transportation Network', numeric: false },
-  { icon: IconBriefcase, target: 35, suffix: '+', label: 'Industrial Clients', numeric: true },
+  { icon: IconBriefcase, target: 175, suffix: '+', label: 'Industrial Clients', numeric: true },
   { icon: IconSignal, value: '24/7', label: 'Online Shipment Tracking', numeric: false },
 ];
 
@@ -577,7 +577,8 @@ export default function Home() {
                       </p>
 
                       <p className="font-semibold">
-                        +91 00000 00000
+                        +91 7620541167<br />
+                        +91 9813284560
                       </p>
 
                     </div>
