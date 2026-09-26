@@ -129,73 +129,272 @@ function stepTrackerHtml(args: NotifyArgs): string {
 
   if (isDelayed) {
     return `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0; background-color:#fee2e2; border-radius:8px;">
+      <table
+        role="presentation"
+        width="100%"
+        cellpadding="0"
+        cellspacing="0"
+        style="margin:24px 0; background-color:#fee2e2; border-radius:10px;"
+      >
         <tr>
-          <td style="padding:14px 16px; vertical-align:middle;">
-            <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-              <td style="padding-right:10px; vertical-align:middle;">${iconImg('alert-red', 20, 'Delayed')}</td>
-              <td style="color:#991b1b; font-size:13px; font-weight:bold; vertical-align:middle;">
-                This shipment is currently delayed. See tracking history for the latest update.
-              </td>
-            </tr></table>
+          <td style="padding:16px 18px; vertical-align:middle;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="padding-right:10px; vertical-align:middle;">
+                  ${iconImg('alert-red', 20, 'Delayed')}
+                </td>
+
+                <td
+                  style="
+                    color:#991b1b;
+                    font-size:13px;
+                    font-weight:bold;
+                    line-height:1.4;
+                    vertical-align:middle;
+                  "
+                >
+                  This shipment is currently delayed.
+                  See tracking history for the latest update.
+                </td>
+              </tr>
+            </table>
           </td>
         </tr>
-      </table>`;
+      </table>
+    `;
   }
 
+  /*
+   * SECOND IMAGE STYLE
+   *
+   * Large circles
+   * Blue completed/current steps
+   * Light-blue halo around current step
+   * Gray future steps
+   * Blue connector up to current step
+   * Labels + dates underneath
+   */
+
   const connectorCells = STEPS.map((_, i) => {
-    if (i === 0) return `<td style="width:12.5%;"></td>`;
+    if (i === 0) {
+      return `
+        <td
+          width="12.5%"
+          style="padding:0;"
+        ></td>
+      `;
+    }
+
     const segmentDone = i <= currentIdx;
-    return `<td style="width:25%; padding:0 6px;"><div style="height:3px; background-color:${segmentDone ? '#2563eb' : '#e5e7eb'}; border-radius:2px; font-size:1px; line-height:3px;">&nbsp;</div></td>`;
-  }).join('') + `<td style="width:12.5%;"></td>`;
+
+    return `
+      <td
+        width="25%"
+        style="padding:0 4px; vertical-align:middle;"
+      >
+        <table
+          role="presentation"
+          width="100%"
+          cellpadding="0"
+          cellspacing="0"
+        >
+          <tr>
+            <td
+              style="
+                height:3px;
+                line-height:3px;
+                font-size:1px;
+                background-color:${segmentDone ? '#2563eb' : '#e5e7eb'};
+                border-radius:3px;
+              "
+            >
+              &nbsp;
+            </td>
+          </tr>
+        </table>
+      </td>
+    `;
+  }).join('') + `
+    <td width="12.5%" style="padding:0;"></td>
+  `;
 
   const circleCells = STEPS.map((step, i) => {
     const done = i <= currentIdx;
     const isCurrent = i === currentIdx;
-    const circleBg = done ? '#2563eb' : '#e5e7eb';
-    const labelWeight = isCurrent ? 'bold' : 'normal';
-    const labelColor = done ? '#1f2937' : '#9ca3af';
-    let dateLabel = '—';
-    if (i === 0) dateLabel = formatDate(args.bookedDate);
-    else if (isCurrent) dateLabel = formatDate(new Date());
 
-    // Current step gets a light-blue "halo" ring around its circle, matching
-    // the ring effect on the live tracking page. Built as an outer table
-    // cell (ring color) with padding, wrapping the inner colored circle.
-    const circleTable = `
-      <table role="presentation" width="40" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+    const circleBg = done ? '#2563eb' : '#e5e7eb';
+    const iconName = done ? step.iconDone : step.iconTodo;
+
+    const labelColor = done
+      ? '#111827'
+      : '#9ca3af';
+
+    const labelWeight = isCurrent
+      ? '700'
+      : '600';
+
+    let dateLabel = '—';
+
+    if (i === 0) {
+      dateLabel = formatDate(args.bookedDate);
+    } else if (isCurrent) {
+      dateLabel = formatDate(new Date());
+    }
+
+    /*
+     * Inner circle
+     */
+    const innerCircle = `
+      <table
+        role="presentation"
+        width="58"
+        height="58"
+        cellpadding="0"
+        cellspacing="0"
+        style="margin:0 auto;"
+      >
         <tr>
-          <td width="40" height="40" align="center" valign="middle" style="background-color:${circleBg}; border-radius:50%;">
-            ${iconImg(done ? step.iconDone : step.iconTodo, 18, step.label)}
+          <td
+            width="58"
+            height="58"
+            align="center"
+            valign="middle"
+            style="
+              width:58px;
+              height:58px;
+              background-color:${circleBg};
+              border-radius:50%;
+            "
+          >
+            ${iconImg(iconName, 26, step.label)}
           </td>
         </tr>
-      </table>`;
+      </table>
+    `;
 
-    const circleWithRing = isCurrent
-      ? `<table role="presentation" width="52" cellpadding="0" cellspacing="0" style="margin:0 auto 8px auto;">
-           <tr>
-             <td width="52" height="52" align="center" valign="middle" style="background-color:#dbeafe; border-radius:50%;">
-               ${circleTable}
-             </td>
-           </tr>
-         </table>`
-      : `<div style="margin:0 auto 8px auto; width:40px;">${circleTable}</div>`;
+    /*
+     * Current step gets the light-blue halo
+     * exactly like the second screenshot.
+     */
+    const circle = isCurrent
+      ? `
+        <table
+          role="presentation"
+          width="74"
+          height="74"
+          cellpadding="0"
+          cellspacing="0"
+          style="margin:0 auto 10px auto;"
+        >
+          <tr>
+            <td
+              width="74"
+              height="74"
+              align="center"
+              valign="middle"
+              style="
+                width:74px;
+                height:74px;
+                background-color:#dbeafe;
+                border-radius:50%;
+              "
+            >
+              ${innerCircle}
+            </td>
+          </tr>
+        </table>
+      `
+      : `
+        <table
+          role="presentation"
+          width="58"
+          height="58"
+          cellpadding="0"
+          cellspacing="0"
+          style="margin:0 auto 26px auto;"
+        >
+          <tr>
+            <td
+              width="58"
+              height="58"
+              align="center"
+              valign="middle"
+            >
+              ${innerCircle}
+            </td>
+          </tr>
+        </table>
+      `;
 
     return `
-      <td style="text-align:center; vertical-align:top; width:25%;">
-        ${circleWithRing}
-        <div style="font-size:12px; font-weight:${labelWeight}; color:${labelColor};">${step.label}</div>
-        <div style="font-size:11px; color:#9ca3af; margin-top:2px;">${dateLabel}</div>
-      </td>`;
+      <td
+        width="25%"
+        align="center"
+        valign="top"
+        style="
+          width:25%;
+          text-align:center;
+          vertical-align:top;
+          padding:0;
+        "
+      >
+
+        ${circle}
+
+        <div
+          style="
+            font-family:Arial, Helvetica, sans-serif;
+            font-size:14px;
+            line-height:18px;
+            font-weight:${labelWeight};
+            color:${labelColor};
+            white-space:nowrap;
+          "
+        >
+          ${step.label}
+        </div>
+
+        <div
+          style="
+            font-family:Arial, Helvetica, sans-serif;
+            font-size:12px;
+            line-height:18px;
+            color:#9ca3af;
+            margin-top:4px;
+            white-space:nowrap;
+          "
+        >
+          ${dateLabel}
+        </div>
+
+      </td>
+    `;
   }).join('');
 
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0 0;">
-      <tr>${connectorCells}</tr>
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="
+        width:100%;
+        margin:30px 0 24px 0;
+      "
+    >
+
+      <!-- CONNECTOR LINE -->
+      <tr>
+        ${connectorCells}
+      </tr>
+
+      <!-- CIRCLES + LABELS -->
+      <tr>
+        ${circleCells}
+      </tr>
+
     </table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:-28px 0 8px 0;">
-      <tr>${circleCells}</tr>
-    </table>`;
+  `;
 }
 
 function contactCardHtml(): string {
