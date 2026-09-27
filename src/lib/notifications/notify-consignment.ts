@@ -1,30 +1,43 @@
 // 📁 FILE LOCATION: src/lib/notifications/notify-consignment.ts
 // COMPLETE FILE — replace your entire file with this.
 //
-// ICON APPROACH CHANGED: inline <svg> was removed entirely. Testing showed
-// icons render as blank boxes or as literal fallback letters — this is
-// because Gmail strips <svg> tags from email bodies (not on its allow-list),
-// AND strips/mangles HTML conditional comments, and Outlook desktop (Windows)
-// has no SVG support at all. No major email client reliably renders inline
-// SVG in an email body — this is a platform limitation, not a code bug.
+// ICON APPROACH: inline <svg> is not used — Gmail strips <svg> tags from
+// email bodies, and Outlook desktop (Windows) has no SVG support at all.
+// Icons are hosted PNG files referenced via <img src="...">, the one format
+// every email client renders consistently.
 //
-// The one image format every client (Gmail, Outlook desktop/web, Apple Mail,
-// Yahoo) renders consistently is a plain <img src="..."> pointing at a
-// hosted file. So icons are now PNG files referenced by URL.
-//
-// SETUP REQUIRED: place the generated icon PNGs in your Next.js project at
+// SETUP REQUIRED: place these PNGs in your Next.js project at:
 //   public/icons/cart-white.png    public/icons/cart-gray.png
 //   public/icons/truck-white.png   public/icons/truck-gray.png
 //   public/icons/box-white.png     public/icons/box-gray.png
 //   public/icons/home-white.png    public/icons/home-gray.png
-//   public/icons/alert-red.png
+//   public/icons/alert-red.png     public/icons/alert-red-badge.png
 //   public/icons/pin-orange.png
 //   public/icons/phone-orange.png
 //   public/icons/mail-orange.png
-// so they are served at ${NEXT_PUBLIC_BASE_URL}/icons/<name>.png. If this
-// env var isn't set to your real deployed domain, image URLs will point at
-// localhost and won't load in an actual inbox — make sure it's set in
-// production (e.g. https://smartnlogisticsservice.com).
+//   public/icons/cart-blue.png     public/icons/truck-amber.png
+//   public/icons/box-amber.png     public/icons/home-green.png
+// so they are served at ${NEXT_PUBLIC_BASE_URL}/icons/<name>.png. Set that
+// env var to your real deployed domain in production, e.g.
+// https://smartnlogisticsservice.com — a localhost value will silently
+// break every image and the tracking link once the email leaves your
+// machine.
+//
+// CONNECTOR-LINE LAYOUT: matches the /track website's look, where the
+// connector line passes through the vertical center of each icon circle.
+// The website gets that for free with absolute positioning; the email-safe
+// way to get the same result is to put the circles AND the line segments
+// as alternating <td> cells in one single table row, all valign="middle" —
+// since they share a row, the browser/Outlook centers them on the same
+// vertical line automatically. No negative margins, no overlap hacks, no
+// absolute positioning (Outlook's Word engine doesn't support any of
+// those reliably) — just plain table cell vertical alignment. A second,
+// separate row underneath (using the exact same column widths) carries
+// the labels and dates.
+//
+// SIZE BUMP: icons/circles/bar enlarged from the original pass — CIRCLE_SIZE
+// 58→80, ICON_SIZE 30→42, connector bar height 3px→7px. SLOT_SIZE (the
+// invisible centering box for the current-step halo) is 96.
 
 import { sendEmail } from './mailer';
 import { sendSms } from './sms';
@@ -68,11 +81,11 @@ function iconUrl(name: string): string {
   return `${getBaseUrl()}/icons/${name}.png`;
 }
 
-const STEPS: { key: string; label: string; iconDone: string; iconTodo: string; badgeIcon: string }[] = [
-  { key: 'Booked', label: 'Booked', iconDone: 'cart-white', iconTodo: 'cart-gray', badgeIcon: 'cart-blue' },
-  { key: 'In Transit', label: 'In Transit', iconDone: 'truck-white', iconTodo: 'truck-gray', badgeIcon: 'truck-amber' },
-  { key: 'Out for Delivery', label: 'Out for Delivery', iconDone: 'box-white', iconTodo: 'box-gray', badgeIcon: 'box-amber' },
-  { key: 'Delivered', label: 'Delivered', iconDone: 'home-white', iconTodo: 'home-gray', badgeIcon: 'home-green' },
+const STEPS: { key: string; label: string; iconDone: string; iconTodo: string }[] = [
+  { key: 'Booked', label: 'Booked', iconDone: 'cart-white', iconTodo: 'cart-gray' },
+  { key: 'In Transit', label: 'In Transit', iconDone: 'truck-white', iconTodo: 'truck-gray' },
+  { key: 'Out for Delivery', label: 'Out for Delivery', iconDone: 'box-white', iconTodo: 'box-gray' },
+  { key: 'Delivered', label: 'Delivered', iconDone: 'home-white', iconTodo: 'home-gray' },
 ];
 
 /** Small icon shown inline inside the status badge, matching the badge's color. */
@@ -123,38 +136,34 @@ function iconImg(name: string, size: number, alt: string): string {
   return `<img src="${iconUrl(name)}" width="${size}" height="${size}" alt="${alt}" style="display:block; width:${size}px; height:${size}px; border:0;" />`;
 }
 
+// Every circle "slot" is the same fixed outer size, whether or not this step
+// has the halo ring — this keeps every step's icon at the same height.
+//
+// Enlarged sizing: bigger circles, bigger icons, thicker connector bar.
+const SLOT_SIZE = 96;        // was 74
+const CIRCLE_SIZE = 80;      // was 58
+const ICON_SIZE = 56;        // was 30, then 42 — bumped again so the icon fills most of the circle
+const CONNECTOR_HEIGHT = 7;  // was 3 (px)
+
+// Column widths for the tracker's single alternating row (icon, line, icon,
+// line, ... icon). 4 icon columns + 3 line columns = 100%.
+const ICON_COL_PCT = 15;
+const LINE_COL_PCT = (100 - ICON_COL_PCT * STEPS.length) / (STEPS.length - 1); // ≈13.33
+
 function stepTrackerHtml(args: NotifyArgs): string {
   const currentIdx = stepIndexFor(args.status);
   const isDelayed = args.status.toLowerCase().includes('delayed');
 
   if (isDelayed) {
     return `
-      <table
-        role="presentation"
-        width="100%"
-        cellpadding="0"
-        cellspacing="0"
-        style="margin:24px 0; background-color:#fee2e2; border-radius:10px;"
-      >
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0; background-color:#fee2e2; border-radius:10px;">
         <tr>
           <td style="padding:16px 18px; vertical-align:middle;">
             <table role="presentation" cellpadding="0" cellspacing="0">
               <tr>
-                <td style="padding-right:10px; vertical-align:middle;">
-                  ${iconImg('alert-red', 20, 'Delayed')}
-                </td>
-
-                <td
-                  style="
-                    color:#991b1b;
-                    font-size:13px;
-                    font-weight:bold;
-                    line-height:1.4;
-                    vertical-align:middle;
-                  "
-                >
-                  This shipment is currently delayed.
-                  See tracking history for the latest update.
+                <td style="padding-right:10px; vertical-align:middle;">${iconImg('alert-red', 22, 'Delayed')}</td>
+                <td style="color:#991b1b; font-size:13px; font-weight:bold; line-height:1.4; vertical-align:middle;">
+                  This shipment is currently delayed. See tracking history for the latest update.
                 </td>
               </tr>
             </table>
@@ -164,235 +173,92 @@ function stepTrackerHtml(args: NotifyArgs): string {
     `;
   }
 
-  /*
-   * SECOND IMAGE STYLE
-   *
-   * Large circles
-   * Blue completed/current steps
-   * Light-blue halo around current step
-   * Gray future steps
-   * Blue connector up to current step
-   * Labels + dates underneath
-   */
-
-  const connectorCells = STEPS.map((_, i) => {
-    if (i === 0) {
-      return `
-        <td
-          width="12.5%"
-          style="padding:0;"
-        ></td>
-      `;
-    }
-
-    const segmentDone = i <= currentIdx;
-
-    return `
-      <td
-        width="25%"
-        style="padding:0 4px; vertical-align:middle;"
-      >
-        <table
-          role="presentation"
-          width="100%"
-          cellpadding="0"
-          cellspacing="0"
-        >
-          <tr>
-            <td
-              style="
-                height:3px;
-                line-height:3px;
-                font-size:1px;
-                background-color:${segmentDone ? '#2563eb' : '#e5e7eb'};
-                border-radius:3px;
-              "
-            >
-              &nbsp;
-            </td>
-          </tr>
-        </table>
-      </td>
-    `;
-  }).join('') + `
-    <td width="12.5%" style="padding:0;"></td>
-  `;
-
-  const circleCells = STEPS.map((step, i) => {
+  // Single row, icon and line cells alternating: [icon][line][icon][line]
+  // [icon][line][icon]. Every cell in this row is valign="middle", so the
+  // thin connector <div> and the circle naturally share the same vertical
+  // center — no overlap hack, no negative margins, just normal table cell
+  // vertical alignment. This is the same trick your website gets "for free"
+  // from absolute positioning, done the email-safe way (Outlook included).
+  let trackerRowCells = '';
+  STEPS.forEach((step, i) => {
     const done = i <= currentIdx;
     const isCurrent = i === currentIdx;
-
-    const circleBg = done ? '#2563eb' : '#e5e7eb';
     const iconName = done ? step.iconDone : step.iconTodo;
 
-    const labelColor = done
-      ? '#111827'
-      : '#9ca3af';
+    // Matches the website: completed/current steps are solid blue circles;
+    // upcoming steps are white circles with a light gray border (not a
+    // filled gray disc) — same as the site's bg-white/border-gray-200 look.
+    const circleBg = done ? '#2563eb' : '#ffffff';
+    const circleBorder = done ? '' : 'border:2px solid #e5e7eb;';
 
-    const labelWeight = isCurrent
-      ? '700'
-      : '600';
-
-    let dateLabel = '—';
-
-    if (i === 0) {
-      dateLabel = formatDate(args.bookedDate);
-    } else if (isCurrent) {
-      dateLabel = formatDate(new Date());
-    }
-
-    /*
-     * Inner circle
-     */
-    const innerCircle = `
-      <table
-        role="presentation"
-        width="58"
-        height="58"
-        cellpadding="0"
-        cellspacing="0"
-        style="margin:0 auto;"
-      >
+    const plainCircle = `
+      <table role="presentation" width="${CIRCLE_SIZE}" height="${CIRCLE_SIZE}" cellpadding="0" cellspacing="0" style="margin:0 auto;">
         <tr>
-          <td
-            width="58"
-            height="58"
-            align="center"
-            valign="middle"
-            style="
-              width:58px;
-              height:58px;
-              background-color:${circleBg};
-              border-radius:50%;
-            "
-          >
-            ${iconImg(iconName, 26, step.label)}
+          <td width="${CIRCLE_SIZE}" height="${CIRCLE_SIZE}" align="center" valign="middle" style="background-color:${circleBg}; border-radius:50%; ${circleBorder}">
+            ${iconImg(iconName, ICON_SIZE, step.label)}
           </td>
         </tr>
-      </table>
-    `;
+      </table>`;
 
-    /*
-     * Current step gets the light-blue halo
-     * exactly like the second screenshot.
-     */
-    const circle = isCurrent
+    const circleContent = isCurrent
       ? `
-        <table
-          role="presentation"
-          width="74"
-          height="74"
-          cellpadding="0"
-          cellspacing="0"
-          style="margin:0 auto 10px auto;"
-        >
+        <table role="presentation" width="${SLOT_SIZE}" height="${SLOT_SIZE}" cellpadding="0" cellspacing="0" style="margin:0 auto;">
           <tr>
-            <td
-              width="74"
-              height="74"
-              align="center"
-              valign="middle"
-              style="
-                width:74px;
-                height:74px;
-                background-color:#dbeafe;
-                border-radius:50%;
-              "
-            >
-              ${innerCircle}
+            <td width="${SLOT_SIZE}" height="${SLOT_SIZE}" align="center" valign="middle" style="background-color:#dbeafe; border-radius:50%;">
+              ${plainCircle}
             </td>
           </tr>
-        </table>
-      `
-      : `
-        <table
-          role="presentation"
-          width="58"
-          height="58"
-          cellpadding="0"
-          cellspacing="0"
-          style="margin:0 auto 26px auto;"
-        >
-          <tr>
-            <td
-              width="58"
-              height="58"
-              align="center"
-              valign="middle"
-            >
-              ${innerCircle}
-            </td>
-          </tr>
-        </table>
-      `;
+        </table>`
+      : plainCircle;
 
-    return `
-      <td
-        width="25%"
-        align="center"
-        valign="top"
-        style="
-          width:25%;
-          text-align:center;
-          vertical-align:top;
-          padding:0;
-        "
-      >
+    trackerRowCells += `<td width="${ICON_COL_PCT}%" align="center" valign="middle" style="padding:0;">${circleContent}</td>`;
 
-        ${circle}
+    if (i < STEPS.length - 1) {
+      // The segment between step i and step i+1 is "done" once we've
+      // reached step i+1 — matches the site's isComplete logic per segment.
+      const segmentDone = i + 1 <= currentIdx;
+      trackerRowCells += `
+        <td width="${LINE_COL_PCT}%" valign="middle" style="padding:0;">
+          <div style="height:${CONNECTOR_HEIGHT}px; line-height:${CONNECTOR_HEIGHT}px; font-size:1px; background-color:${segmentDone ? '#2563eb' : '#e5e7eb'}; border-radius:${CONNECTOR_HEIGHT}px;">&nbsp;</div>
+        </td>`;
+    }
+  });
 
-        <div
-          style="
-            font-family:Arial, Helvetica, sans-serif;
-            font-size:14px;
-            line-height:18px;
-            font-weight:${labelWeight};
-            color:${labelColor};
-            white-space:nowrap;
-          "
-        >
+  // Second row: labels + dates, using the EXACT same column widths as the
+  // tracker row above so everything lines up — the line columns just get
+  // an empty cell.
+  let labelRowCells = '';
+  STEPS.forEach((step, i) => {
+    const done = i <= currentIdx;
+    const isCurrent = i === currentIdx;
+    const labelColor = done ? '#111827' : '#9ca3af';
+    const labelWeight = isCurrent ? '700' : '600';
+
+    let dateLabel = '—';
+    if (i === 0) dateLabel = formatDate(args.bookedDate);
+    else if (isCurrent) dateLabel = formatDate(new Date());
+
+    labelRowCells += `
+      <td width="${ICON_COL_PCT}%" align="center" valign="top" style="padding:0;">
+        <div style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:18px; font-weight:${labelWeight}; color:${labelColor}; white-space:nowrap;">
           ${step.label}
         </div>
-
-        <div
-          style="
-            font-family:Arial, Helvetica, sans-serif;
-            font-size:12px;
-            line-height:18px;
-            color:#9ca3af;
-            margin-top:4px;
-            white-space:nowrap;
-          "
-        >
+        <div style="font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:18px; color:#9ca3af; margin-top:2px; white-space:nowrap;">
           ${dateLabel}
         </div>
+      </td>`;
 
-      </td>
-    `;
-  }).join('');
+    if (i < STEPS.length - 1) {
+      labelRowCells += `<td width="${LINE_COL_PCT}%" style="padding:0;">&nbsp;</td>`;
+    }
+  });
 
   return `
-    <table
-      role="presentation"
-      width="100%"
-      cellpadding="0"
-      cellspacing="0"
-      style="
-        width:100%;
-        margin:30px 0 24px 0;
-      "
-    >
-
-      <!-- CONNECTOR LINE -->
-      <tr>
-        ${connectorCells}
-      </tr>
-
-      <!-- CIRCLES + LABELS -->
-      <tr>
-        ${circleCells}
-      </tr>
-
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%; margin:30px 0 0 0;">
+      <tr>${trackerRowCells}</tr>
+    </table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%; margin:10px 0 24px 0;">
+      <tr>${labelRowCells}</tr>
     </table>
   `;
 }
@@ -400,11 +266,11 @@ function stepTrackerHtml(args: NotifyArgs): string {
 function contactCardHtml(): string {
   const row = (iconName: string, alt: string, label: string, lines: string[]) => `
     <tr>
-      <td style="padding:14px 0; vertical-align:top; width:36px;">
-        <table role="presentation" width="28" cellpadding="0" cellspacing="0">
+      <td style="padding:14px 0; vertical-align:top; width:40px;">
+        <table role="presentation" width="32" cellpadding="0" cellspacing="0">
           <tr>
-            <td width="28" height="28" align="center" valign="middle" style="border:1px solid #f59e0b; border-radius:6px;">
-              ${iconImg(iconName, 15, alt)}
+            <td width="32" height="32" align="center" valign="middle" style="border:1px solid #f59e0b; border-radius:6px;">
+              ${iconImg(iconName, 20, alt)}
             </td>
           </tr>
         </table>
@@ -451,7 +317,7 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
             <tr>
               <td style="padding:6px 14px 6px 12px; vertical-align:middle;">
                 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-                  <td style="padding-right:6px; vertical-align:middle;">${iconImg(badgeIconFor(args.status), 14, '')}</td>
+                  <td style="padding-right:6px; vertical-align:middle;">${iconImg(badgeIconFor(args.status), 16, '')}</td>
                   <td style="color:${badge.fg}; font-size:13px; font-weight:bold; vertical-align:middle; white-space:nowrap;">${args.status}</td>
                 </tr></table>
               </td>

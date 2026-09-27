@@ -113,29 +113,31 @@ export default function AdminDashboard() {
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'bg-gray-900' : 'bg-gray-50'}`}>
 
-      {/* ── Navbar ── */}
+      {/* ── Navbar ──
+          Mobile fix: wraps to two rows on narrow screens instead of
+          squashing/overflowing — logo+title on row 1, controls on row 2. */}
       <nav className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-50`}>
-        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap gap-y-3 justify-between items-center">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Image
               src="/logo1.svg"
               alt="Smart N Logistics"
-              width={36}
-              height={36}
-              className={`rounded-md transition-all ${theme === 'light' ? 'invert' : ''}`}
+              width={32}
+              height={32}
+              className={`rounded-md transition-all w-8 h-8 sm:w-9 sm:h-9 ${theme === 'light' ? 'invert' : ''}`}
             />
-            <h1 className={`font-bold text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
+            <h1 className={`font-bold text-base sm:text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
               Admin Dashboard
             </h1>
           </div>
-          <div className="flex items-center gap-6">
-            <div className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-              Welcome,{' '}
+          <div className="flex items-center gap-3 sm:gap-6 flex-wrap">
+            <div className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+              <span className="hidden sm:inline">Welcome, </span>
               <span className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
                 {user.name}
               </span>
               {isHead && (
-                <span className="ml-2 px-2 py-0.5 rounded text-xs font-bold bg-amber-500/20 text-amber-400">
+                <span className="ml-2 px-2 py-0.5 rounded text-[10px] sm:text-xs font-bold bg-amber-500/20 text-amber-400">
                   HEAD
                 </span>
               )}
@@ -143,7 +145,7 @@ export default function AdminDashboard() {
             <ThemeToggle theme={theme} setTheme={setTheme} />
             <button
               onClick={handleLogout}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold transition text-sm"
+              className="bg-red-600 hover:bg-red-700 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg font-semibold transition text-xs sm:text-sm"
             >
               Logout
             </button>
@@ -151,12 +153,14 @@ export default function AdminDashboard() {
         </div>
       </nav>
 
-      {/* ── Main Tabs: Quotes vs Consignments vs Employees ── */}
+      {/* ── Main Tabs: Quotes vs Consignments vs Employees ──
+          Mobile fix: horizontally scrollable instead of wrapping awkwardly
+          or overflowing the screen edge. */}
       <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b`}>
-        <div className="max-w-7xl mx-auto px-6 flex">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('quotes')}
-            className={`px-6 py-4 font-semibold text-sm transition border-b-2 ${
+            className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
               activeTab === 'quotes'
                 ? `border-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`
                 : `border-transparent ${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
@@ -166,7 +170,7 @@ export default function AdminDashboard() {
           </button>
           <button
             onClick={() => setActiveTab('consignments')}
-            className={`px-6 py-4 font-semibold text-sm transition border-b-2 ${
+            className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
               activeTab === 'consignments'
                 ? `border-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`
                 : `border-transparent ${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
@@ -179,7 +183,7 @@ export default function AdminDashboard() {
           {isHead && (
             <button
               onClick={() => setActiveTab('employees')}
-              className={`px-6 py-4 font-semibold text-sm transition border-b-2 ${
+              className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
                 activeTab === 'employees'
                   ? `border-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`
                   : `border-transparent ${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
@@ -191,38 +195,39 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-6">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6">
 
         {/* ══════════════════════════════════════
             QUOTES TAB
         ══════════════════════════════════════ */}
         {activeTab === 'quotes' && (
           <>
-            {/* Stats Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 border`}>
-                <p className={`text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Quotes</p>
-                <h3 className={`text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{totalQuotes}</h3>
-                <p className="text-gray-500 text-xs mt-1">All time</p>
+            {/* Stats Row — mobile fix: 2 columns on phones instead of a
+                single stacked column that pushes everything else way down */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6 sm:mb-8">
+              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-3 sm:p-4 border`}>
+                <p className={`text-[10px] sm:text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Total Quotes</p>
+                <h3 className={`text-2xl sm:text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{totalQuotes}</h3>
+                <p className="text-gray-500 text-[10px] sm:text-xs mt-1">All time</p>
               </div>
-              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 border`}>
-                <p className={`text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Pending</p>
-                <h3 className="text-yellow-500 text-3xl font-bold">{pendingCount}</h3>
-                <p className="text-gray-500 text-xs mt-1">Awaiting review</p>
+              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-3 sm:p-4 border`}>
+                <p className={`text-[10px] sm:text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Pending</p>
+                <h3 className="text-yellow-500 text-2xl sm:text-3xl font-bold">{pendingCount}</h3>
+                <p className="text-gray-500 text-[10px] sm:text-xs mt-1">Awaiting review</p>
               </div>
-              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 border`}>
-                <p className={`text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Reviewed</p>
-                <h3 className="text-sky-500 text-3xl font-bold">{reviewedCount}</h3>
-                <p className="text-gray-500 text-xs mt-1">Under review</p>
+              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-3 sm:p-4 border`}>
+                <p className={`text-[10px] sm:text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Reviewed</p>
+                <h3 className="text-sky-500 text-2xl sm:text-3xl font-bold">{reviewedCount}</h3>
+                <p className="text-gray-500 text-[10px] sm:text-xs mt-1">Under review</p>
               </div>
-              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 border`}>
-                <p className={`text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Responded</p>
-                <h3 className="text-emerald-500 text-3xl font-bold">{respondedCount}</h3>
-                <p className="text-gray-500 text-xs mt-1">Replied</p>
+              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-3 sm:p-4 border`}>
+                <p className={`text-[10px] sm:text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Responded</p>
+                <h3 className="text-emerald-500 text-2xl sm:text-3xl font-bold">{respondedCount}</h3>
+                <p className="text-gray-500 text-[10px] sm:text-xs mt-1">Replied</p>
               </div>
-              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 border`}>
-                <p className={`text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Response Rate</p>
-                <h3 className={`text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{responseRate}%</h3>
+              <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-3 sm:p-4 border col-span-2 sm:col-span-1`}>
+                <p className={`text-[10px] sm:text-xs font-semibold mb-1 uppercase ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Response Rate</p>
+                <h3 className={`text-2xl sm:text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{responseRate}%</h3>
                 <div className={`w-full rounded-full h-2 mt-2 ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-300'}`}>
                   <div
                     className="bg-emerald-500 h-2 rounded-full transition-all"
@@ -232,13 +237,14 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Status Filter Tabs */}
-            <div className={`mb-6 flex gap-2 border-b pb-0 ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+            {/* Status Filter Tabs — mobile fix: horizontally scrollable
+                instead of wrapping into a cramped multi-row mess */}
+            <div className={`mb-6 flex gap-1 sm:gap-2 border-b pb-0 overflow-x-auto no-scrollbar ${theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
               {(['all', 'pending', 'reviewed', 'responded'] as const).map((filter) => (
                 <button
                   key={filter}
                   onClick={() => setStatusFilter(filter)}
-                  className={`px-6 py-3 font-semibold transition capitalize ${
+                  className={`px-4 sm:px-6 py-2.5 sm:py-3 font-semibold text-sm whitespace-nowrap flex-shrink-0 transition capitalize ${
                     statusFilter === filter
                       ? filter === 'all'
                         ? `border-b-2 ${theme === 'dark' ? 'text-white border-gray-400' : 'text-gray-900 border-gray-800'}`
@@ -259,13 +265,13 @@ export default function AdminDashboard() {
             </div>
 
             {/* Quotes List + Details */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               {/* List */}
               <div className="lg:col-span-2">
                 <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg border overflow-hidden`}>
-                  <div className={`px-6 py-4 border-b flex justify-between items-center ${theme === 'dark' ? 'bg-gray-700 border-gray-600' : 'bg-gray-100 border-gray-300'}`}>
-                    <h2 className={`font-bold text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Quote Requests</h2>
-                    <span className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+                  <div className={`px-4 sm:px-6 py-3 sm:py-4 border-b flex flex-wrap gap-y-1 justify-between items-center ${theme === 'dark' ? 'bg-gray-700 border-gray-600' : 'bg-gray-100 border-gray-300'}`}>
+                    <h2 className={`font-bold text-base sm:text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Quote Requests</h2>
+                    <span className={`text-[11px] sm:text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
                       Last updated: {lastRefresh.toLocaleTimeString()}
                     </span>
                   </div>
@@ -279,18 +285,18 @@ export default function AdminDashboard() {
                         <div
                           key={quote._id}
                           onClick={() => setSelectedQuote(quote)}
-                          className={`p-6 cursor-pointer transition ${
+                          className={`p-4 sm:p-6 cursor-pointer transition ${
                             selectedQuote?._id === quote._id
                               ? `${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-100'} border-l-4 border-blue-500`
                               : `${theme === 'dark' ? 'hover:bg-gray-700/50' : 'hover:bg-gray-50'}`
                           }`}
                         >
-                          <div className="flex justify-between items-start mb-2">
-                            <div>
-                              <h3 className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{quote.fullName}</h3>
-                              <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{quote.email}</p>
+                          <div className="flex flex-wrap justify-between items-start gap-2 mb-2">
+                            <div className="min-w-0">
+                              <h3 className={`font-semibold truncate ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{quote.fullName}</h3>
+                              <p className={`text-sm truncate ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{quote.email}</p>
                             </div>
-                            <span className={`px-3 py-1 rounded text-xs font-semibold ${
+                            <span className={`px-3 py-1 rounded text-xs font-semibold whitespace-nowrap flex-shrink-0 ${
                               quote.status === 'pending'
                                 ? theme === 'dark' ? 'bg-yellow-600/20 text-yellow-400' : 'bg-yellow-100 text-yellow-800'
                                 : quote.status === 'reviewed'
@@ -300,7 +306,7 @@ export default function AdminDashboard() {
                               {quote.status.toUpperCase()}
                             </span>
                           </div>
-                          <div className="flex gap-4 text-sm">
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                             <span className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>{quote.serviceType}</span>
                             <span className="text-gray-500">{new Date(quote.createdAt).toLocaleDateString()}</span>
                           </div>
@@ -311,14 +317,17 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Detail / Reply Panel */}
+              {/* Detail / Reply Panel — mobile fix: not sticky on small
+                  screens (sticky positioning inside a mobile-scrolled page
+                  was part of what made this feel broken), and a bounded
+                  scroll height instead of max-h-screen. */}
               <div className="lg:col-span-1">
                 {selectedQuote ? (
-                  <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg border overflow-hidden sticky top-24`}>
-                    <div className={`px-6 py-4 border-b ${theme === 'dark' ? 'bg-gray-700 border-gray-600' : 'bg-gray-100 border-gray-300'}`}>
+                  <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg border overflow-hidden lg:sticky lg:top-24`}>
+                    <div className={`px-4 sm:px-6 py-3 sm:py-4 border-b ${theme === 'dark' ? 'bg-gray-700 border-gray-600' : 'bg-gray-100 border-gray-300'}`}>
                       <h2 className={`font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Quote Details</h2>
                     </div>
-                    <div className="p-6 space-y-4 max-h-screen overflow-y-auto">
+                    <div className="p-4 sm:p-6 space-y-4 max-h-[70vh] lg:max-h-[calc(100vh-8rem)] overflow-y-auto">
                       <div className="space-y-3">
                         {[
                           { label: 'Name', value: selectedQuote.fullName },
@@ -328,9 +337,9 @@ export default function AdminDashboard() {
                           { label: 'Service Type', value: selectedQuote.serviceType },
                           { label: 'Message', value: selectedQuote.message },
                         ].map(({ label, value }) => (
-                          <div key={label}>
+                          <div key={label} className="min-w-0">
                             <p className={`text-xs uppercase font-semibold ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{label}</p>
-                            <p className={`text-sm ${theme === 'dark' ? 'text-white' : 'text-gray-900'} ${label === 'Message' ? 'whitespace-pre-wrap max-h-24 overflow-y-auto' : ''}`}>{value}</p>
+                            <p className={`text-sm break-words ${theme === 'dark' ? 'text-white' : 'text-gray-900'} ${label === 'Message' ? 'whitespace-pre-wrap max-h-24 overflow-y-auto' : ''}`}>{value}</p>
                           </div>
                         ))}
                       </div>
@@ -371,12 +380,12 @@ export default function AdminDashboard() {
                             }`}
                           />
                           <button
-  onClick={handleSendReply}
-  disabled={!replyMessage.trim() || sendingReply}
-  className="w-full mt-3 bg-white hover:bg-gray-100 disabled:bg-gray-200 text-gray-800 border border-gray-300 py-2 rounded font-semibold transition text-sm"
->
-  {sendingReply ? 'Sending...' : 'Send Email'}
-</button>
+                            onClick={handleSendReply}
+                            disabled={!replyMessage.trim() || sendingReply}
+                            className="w-full mt-3 bg-white hover:bg-gray-100 disabled:bg-gray-200 text-gray-800 border border-gray-300 py-2 rounded font-semibold transition text-sm"
+                          >
+                            {sendingReply ? 'Sending...' : 'Send Email'}
+                          </button>
                           {replyStatus === 'success' && (
                             <div className={`mt-3 p-3 rounded text-sm font-semibold ${theme === 'dark' ? 'bg-emerald-600/20 border border-emerald-600 text-emerald-400' : 'bg-emerald-100 border border-emerald-300 text-emerald-800'}`}>
                               {replyStatusMessage}
@@ -393,14 +402,14 @@ export default function AdminDashboard() {
                       {selectedQuote.status === 'responded' && selectedQuote.response && (
                         <div className={`border-t pt-4 p-4 rounded ${theme === 'dark' ? 'border-gray-700 bg-emerald-600/10' : 'border-gray-200 bg-emerald-50'}`}>
                           <p className={`text-xs uppercase font-semibold mb-2 ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-800'}`}>✓ Email Sent</p>
-                          <p className={`text-sm whitespace-pre-wrap ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>{selectedQuote.response}</p>
+                          <p className={`text-sm whitespace-pre-wrap break-words ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>{selectedQuote.response}</p>
                         </div>
                       )}
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-6 border`}>
+                    <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 sm:p-6 border`}>
                       <h3 className={`font-bold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Quote Status Distribution</h3>
                       <div className="space-y-3">
                         {[
@@ -420,7 +429,7 @@ export default function AdminDashboard() {
                         ))}
                       </div>
                     </div>
-                    <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-6 border`}>
+                    <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} rounded-lg p-4 sm:p-6 border`}>
                       <h3 className={`font-bold mb-4 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>Quick Actions</h3>
                       <p className={`text-sm mb-4 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>Click a quote to view details and send replies.</p>
                       <div className={`space-y-2 text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
