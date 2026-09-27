@@ -384,7 +384,7 @@ export default function Home() {
 
               <p className="text-slate-300 text-lg leading-relaxed mb-8 max-w-xl">
                 Stay updated with your shipment status anytime. Simply enter
-                your CNS number or order ID to access your transportation details.
+                your CNS number or LR number to access your transportation details.
               </p>
 
 
