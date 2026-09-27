@@ -4,6 +4,7 @@ import connectDB from '@/lib/mongodb';
 import Consignment from '@/models/Consignment';
 import User from '@/models/User';
 import { getUserFromRequest } from '@/lib/auth';
+import { notifyConsignmentUpdate } from '@/lib/notifications/notify-consignment';
 
 // GET all consignments — populated with who booked each one.
 //
@@ -154,7 +155,51 @@ export async function POST(req: NextRequest) {
       ],
     });
 
-    return NextResponse.json({ success: true, consignment }, { status: 201 });
+    // Send booking confirmation email immediately after saving.
+    // Email failure will not undo the successful booking.
+    //
+    // FIX: the tracking-update route (PUT /api/consignments/[cnsNumber])
+    // reads the customer's address from `consigneeEmail` on the saved
+    // document — that's the field name the booking form actually submits
+    // and the field name Consignment.create() persists via `...body`.
+    // This route was checking `body.email` instead, which is never set,
+    // so the booking confirmation was silently skipped every time even
+    // though later tracking-update emails worked fine. `body.email` is
+    // kept as a fallback in case any older caller still uses that key.
+    let notification = null;
+
+    const bookingEmail = (body.consigneeEmail || body.email || '').trim();
+
+    if (bookingEmail) {
+      notification = await notifyConsignmentUpdate({
+        cnsNumber: consignment.cnsNumber,
+        status: 'Booked',
+        location: body.fromAddress || 'Origin',
+        remarks: 'Your consignment has been booked successfully.',
+        email: bookingEmail,
+        customerName: body.customerName || body.consigneeName,
+        consignorName: body.consignorName,
+        fromAddress: body.fromAddress,
+        fromState: body.fromState,
+        consigneeName: body.consigneeName,
+        toAddress: body.toAddress,
+        toState: body.toState,
+        packages: body.packages,
+        actualWeight: body.actualWeight,
+        lorryNo: body.lorryNo,
+        basisOfBooking: body.basisOfBooking,
+        bookedDate: consignment.createdAt,
+      });
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        consignment,
+        notification,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('POST consignment error:', error);
     return NextResponse.json(
