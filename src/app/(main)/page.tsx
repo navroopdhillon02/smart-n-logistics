@@ -130,7 +130,7 @@ export default function Home() {
     <main>
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section
-        className="relative bg-cover bg-center min-h-screen flex items-center overflow-hidden py-24 sm:py-0"
+        className="relative bg-cover bg-center min-h-[calc(100svh-5rem)] flex items-center overflow-hidden py-16 sm:py-20 lg:py-0"
         style={{
           backgroundImage:
             'linear-gradient(rgba(2,6,23,0.55), rgba(2,6,23,0.6)), url("/hero-bg.jpg")',
@@ -152,18 +152,18 @@ export default function Home() {
           />
         </svg>
 
-        <div className="max-w-7xl pl-5 sm:pl-12 lg:pl-28 pr-5 sm:pr-6 text-white text-left relative z-10 w-full">
-          <div className="max-w-2xl">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 xl:px-20 text-white text-left relative z-10">
+          <div className="w-full max-w-2xl">
             {/* Brand name */}
             <AnimatedSection delay={50} direction="none">
-              <p className="mb-3 sm:mb-4 text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white">
+             <p className="mb-4 text-2xl min-[380px]:text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white break-words">
                 Smart <span className="text-amber-400">N</span> Logistics Service
               </p>
             </AnimatedSection>
             
             {/* Headline */}
             <AnimatedSection delay={200} direction="none">
-              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold mb-4 sm:mb-6 leading-[1.05]">
+              <h1 className="text-[clamp(2.8rem,10vw,4.5rem)] font-extrabold mb-5 sm:mb-6 leading-[1.1] tracking-tight break-words">
                 Moving{' '}
                 <RotatingWord words={heroWords} className="text-amber-400" />
                 <br />
@@ -171,19 +171,28 @@ export default function Home() {
               </h1>
             </AnimatedSection>
 
+            {/* Paragraph */}
+            <AnimatedSection delay={400} direction="none">
+              <p className="text-sm min-[380px]:text-base sm:text-lg md:text-xl text-gray-200 mb-6 sm:mb-10 leading-relaxed max-w-xl">
+                From specialized ODC transportation and project cargo to full truckload
+                and part-load services, Smart N Logistics delivers reliable
+                transportation solutions with real-time online shipment tracking
+                across India.
+              </p>
+            </AnimatedSection>
+
             {/* Buttons */}
             <AnimatedSection delay={500} direction="none">
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-start">
+              <div className="flex w-full flex-col sm:w-auto sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-start">
                 <Link
                   href="/contact"
-                  className="text-center bg-white text-black  text-slate-950 px-8 py-3.5 rounded-lg font-bold hover:bg-amber-400 sm:hover:scale-105 transition-all duration-200"
+                  className="w-full sm:w-auto text-center bg-amber-500 text-slate-950 px-6 sm:px-8 py-3.5 rounded-lg font-bold hover:bg-white sm:hover:scale-105 transition-all duration-200"
                 >
                   Get a Quote
                 </Link>
                 <Link
                   href="/track"
-                   className="text-center bg-white text-black -slate-950 px-8 py-3.5 rounded-lg font-bold hover:bg-amber-400 sm:hover:scale-105 transition-all duration-200"
-                
+                  className="w-full sm:w-auto text-center bg-amber-500 text-black px-6 sm:px-8 py-3.5 rounded-lg font-semibold hover:bg-white hover:text-slate-950 sm:hover:scale-105 transition-all duration-200"
                 >
                   Track Shipment
                 </Link>
@@ -194,7 +203,7 @@ export default function Home() {
       </section>
 
       {/* ── Stats ────────────────────────────────────────────── */}
-      <section className="bg-slate-950 text-white py-16">
+      <section className="bg-slate-950 text-white py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {stats.map((stat, i) => {
@@ -223,14 +232,14 @@ export default function Home() {
 
 
       {/* ── Why Choose Us ─────────────────────────────────────── */}
-      <section className="py-20 bg-white">
+      <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 items-center">
             <AnimatedSection direction="left">
               <span className="inline-block text-xs font-bold uppercase tracking-[0.2em] text-amber-600 mb-3">
                 Why Smart N Logistics Service
               </span>
-              <h2 className="text-4xl font-bold text-slate-900 mb-8">
+              <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-6 sm:mb-8">
                 Why Industry Leaders Choose Us
               </h2>
               <div className="space-y-5">
@@ -258,7 +267,7 @@ export default function Home() {
             </AnimatedSection>
 
             <AnimatedSection direction="right" delay={150}>
-              <div className="bg-slate-200 rounded-2xl h-96 flex items-center justify-center overflow-hidden relative shadow-xl hover:shadow-2xl transition-shadow duration-500">
+              <div className="bg-slate-200 rounded-2xl h-64 sm:h-80 lg:h-96 flex items-center justify-center overflow-hidden relative shadow-xl hover:shadow-2xl transition-shadow duration-500">
                 <Image
                   src="/1.jpg"
                   alt="Smart N Logistics Fleet"
@@ -273,7 +282,7 @@ export default function Home() {
       {/* ── Services Overview — autoplay slideshow ────────────── */}
       <ServicesShowcase />
       {/* ── Services ─────────────────────────────────────────── */}
-      <section className="py-24 bg-slate-50">
+      <section className="py-14 sm:py-20 lg:py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-6">
 
           <AnimatedSection>
@@ -283,7 +292,7 @@ export default function Home() {
                 Our Services
               </span>
 
-              <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-5">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 mb-5 leading-tight">
                 Reliable Logistics Solutions for Every Requirement
               </h2>
 
@@ -357,10 +366,10 @@ export default function Home() {
 
 
       {/* ── Online Shipment Tracking ─────────────────────────── */}
-      <section className="py-24 bg-slate-950 text-white">
+      <section className="py-14 sm:py-20 lg:py-24 bg-slate-950 text-white">
         <div className="max-w-7xl mx-auto px-6">
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 sm:gap-14 items-center">
 
 
             {/* Left Content */}
@@ -371,7 +380,7 @@ export default function Home() {
                 Online Tracking System
               </span>
 
-              <h2 className="text-4xl md:text-5xl font-bold mb-6">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6 leading-tight">
                 Track Your Shipment in Real Time
               </h2>
 
@@ -427,7 +436,7 @@ export default function Home() {
 
             {/* Tracking Form */}
             <AnimatedSection direction="right" delay={150}>
-              <div className="bg-white rounded-3xl p-8 md:p-10 shadow-2xl">
+              <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-10 shadow-2xl">
                 <div className="mb-8">
                   <h3 className="text-2xl font-bold text-slate-900 mb-2">
                     Shipment Tracking
@@ -479,7 +488,7 @@ export default function Home() {
 
 
       {/* ── Have Questions / Contact ─────────────────────────── */}
-      <section className="py-24 bg-white">
+      <section className="py-14 sm:py-20 lg:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-6">
 
           <div className="relative overflow-hidden rounded-3xl bg-slate-900">
@@ -496,7 +505,7 @@ export default function Home() {
             </div>
 
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 p-8 md:p-14 lg:p-16 items-center">
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 p-5 sm:p-8 md:p-14 lg:p-16 items-center">
 
 
               {/* Contact Content */}
@@ -507,7 +516,7 @@ export default function Home() {
                   Contact Smart N Logistics
                 </span>
 
-                <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
                   Have Questions?
                   <br />
                   Talk to Us!
@@ -592,7 +601,7 @@ export default function Home() {
 
               <AnimatedSection direction="right" delay={150}>
 
-                <div className="bg-white rounded-3xl p-8 md:p-10 shadow-2xl">
+                <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-10 shadow-2xl">
 
                   <h3 className="text-2xl font-bold text-slate-900 mb-3">
                     Let&apos;s Move Your Business Forward
