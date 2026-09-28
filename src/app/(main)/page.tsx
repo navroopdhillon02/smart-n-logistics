@@ -130,7 +130,7 @@ export default function Home() {
     <main>
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section
-        className="relative bg-cover bg-center h-screen flex items-center overflow-hidden"
+        className="relative bg-cover bg-center min-h-screen flex items-center overflow-hidden py-24 sm:py-0"
         style={{
           backgroundImage:
             'linear-gradient(rgba(2,6,23,0.55), rgba(2,6,23,0.6)), url("/hero-bg.jpg")',
@@ -152,18 +152,18 @@ export default function Home() {
           />
         </svg>
 
-        <div className="max-w-7xl pl-6 sm:pl-12 lg:pl-28 pr-6 text-white text-left relative z-10">
+        <div className="max-w-7xl pl-5 sm:pl-12 lg:pl-28 pr-5 sm:pr-6 text-white text-left relative z-10 w-full">
           <div className="max-w-2xl">
-            <AnimatedSection delay={100} direction="none">
-              <div className="mb-6">
-                <span className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-4 py-1.5 text-sm font-semibold text-white backdrop-blur-sm">
-                  Smart &amp; Reliable Solutions
-                </span>
-              </div>
+            {/* Brand name */}
+            <AnimatedSection delay={50} direction="none">
+              <p className="mb-3 sm:mb-4 text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white">
+                Smart <span className="text-amber-400">N</span> Logistics Service
+              </p>
             </AnimatedSection>
-
+            
+            {/* Headline */}
             <AnimatedSection delay={200} direction="none">
-              <h1 className="text-6xl md:text-7xl lg:text-8xl font-extrabold mb-6 leading-[1.05]">
+              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-7xl font-extrabold mb-4 sm:mb-6 leading-[1.05]">
                 Moving{' '}
                 <RotatingWord words={heroWords} className="text-amber-400" />
                 <br />
@@ -171,26 +171,19 @@ export default function Home() {
               </h1>
             </AnimatedSection>
 
-            <AnimatedSection delay={400} direction="none">
-              <p className="text-lg md:text-xl text-gray-200 mb-10 leading-relaxed max-w-xl">
-                From specialized ODC transportation and project cargo to full truckload
-                and part-load services, Smart N Logistics delivers reliable
-                transportation solutions with real-time online shipment tracking
-                across India.
-              </p>
-            </AnimatedSection>
-
+            {/* Buttons */}
             <AnimatedSection delay={500} direction="none">
-              <div className="flex flex-col sm:flex-row gap-4 items-start">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-start">
                 <Link
                   href="/contact"
-                  className="bg-amber-500 text-slate-950 px-8 py-3.5 rounded-lg font-bold hover:bg-amber-400 hover:scale-105 transition-all duration-200"
+                  className="text-center bg-white text-black  text-slate-950 px-8 py-3.5 rounded-lg font-bold hover:bg-amber-400 sm:hover:scale-105 transition-all duration-200"
                 >
                   Get a Quote
                 </Link>
                 <Link
                   href="/track"
-                  className="border-2 border-white text-white px-8 py-3.5 rounded-lg font-semibold hover:bg-white hover:text-slate-950 hover:scale-105 transition-all duration-200"
+                   className="text-center bg-white text-black -slate-950 px-8 py-3.5 rounded-lg font-bold hover:bg-amber-400 sm:hover:scale-105 transition-all duration-200"
+                
                 >
                   Track Shipment
                 </Link>
@@ -279,7 +272,7 @@ export default function Home() {
       </section>
       {/* ── Services Overview — autoplay slideshow ────────────── */}
       <ServicesShowcase />
-            {/* ── Services ─────────────────────────────────────────── */}
+      {/* ── Services ─────────────────────────────────────────── */}
       <section className="py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-6">
 
@@ -309,27 +302,27 @@ export default function Home() {
               {
                 title: 'ODC Transportation',
                 desc: 'Specialized transportation solutions for oversized and heavy cargo.',
-                href:'/services',
+                href: '/services',
               },
               {
                 title: 'Full Truck Load',
                 desc: 'Dedicated vehicles for secure and efficient transportation across India.',
-                href:'/services',
+                href: '/services',
               },
               {
                 title: 'Part Load Services',
                 desc: 'Cost-effective transportation for shipments that do not require a full truck.',
-                href:'/services',
+                href: '/services',
               },
               {
                 title: 'Project Cargo',
                 desc: 'Professional planning and transportation for complex industrial projects.',
-                href:'/services',
+                href: '/services',
               },
               {
                 title: 'Container Transportation',
                 desc: 'Reliable container movement between ports, industries and destinations.',
-                href:'/services',
+                href: '/services',
               },
               {
                 title: 'Heavy Equipment Transport',
@@ -579,7 +572,7 @@ export default function Home() {
                         Call Us
                       </p>
 
-                      <p className="font-semibold" >
+                      <p className="font-semibold">
                         +91 7620541167<br />
                       </p>
                       <p className="font-semibold">
@@ -602,7 +595,7 @@ export default function Home() {
                 <div className="bg-white rounded-3xl p-8 md:p-10 shadow-2xl">
 
                   <h3 className="text-2xl font-bold text-slate-900 mb-3">
-                    Let's Move Your Business Forward
+                    Let&apos;s Move Your Business Forward
                   </h3>
 
                   <p className="text-slate-600 mb-8 leading-relaxed">
@@ -628,7 +621,6 @@ export default function Home() {
         </div>
       </section>
 
-      
     </main>
   );
 }

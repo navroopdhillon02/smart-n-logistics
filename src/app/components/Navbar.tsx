@@ -49,7 +49,7 @@ export default function Navbar() {
                 className="object-contain"
               />
             </div>
-            <span className="font-bold text-gray-900 sm:text-xl lg:text-xl ">
+            <span className="font-bold text-gray-900 sm:text-lg lg:text-2xl ">
               Smart N Logistics Service
             </span>
           </Link>
