@@ -163,7 +163,7 @@ export default function Home() {
             
             {/* Headline */}
             <AnimatedSection delay={200} direction="none">
-              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-7xl font-extrabold mb-4 sm:mb-6 leading-[1.05]">
+              <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold mb-4 sm:mb-6 leading-[1.05]">
                 Moving{' '}
                 <RotatingWord words={heroWords} className="text-amber-400" />
                 <br />
