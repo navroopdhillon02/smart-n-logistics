@@ -100,18 +100,18 @@ export default function AboutPage() {
                 Who We Are
               </span>
               <h2 className="text-4xl font-bold text-slate-900 mb-6">Our Story</h2>
-              <p className="text-slate-600 mb-4 leading-relaxed">
+              <p className="text-xl text-slate-600 mb-4 leading-relaxed">
                 Established in 2020, Smart N Logistics Service has rapidly grown into a
                 trusted logistics partner for industries across India. Built on a strong
                 foundation of professionalism, safety, and customer satisfaction, we
                 provide customized logistics solutions for businesses of all sizes.
               </p>
-              <p className="text-slate-600 mb-4 leading-relaxed">
+              <p className="text-xl text-slate-600 mb-4 leading-relaxed">
                 Our leadership brings over 20 years of practical experience in the
                 logistics and cargo transportation industry, enabling us to handle
                 every shipment with precision and confidence.
               </p>
-              <p className="text-slate-600 leading-relaxed">
+              <p className="text-xl text-slate-600 leading-relaxed">
                 Today we serve leading manufacturing companies, engineering firms,
                 infrastructure projects, and industrial organizations with reliable
                 transportation services that ensure on-time delivery and complete
@@ -122,13 +122,20 @@ export default function AboutPage() {
             <AnimatedSection direction="right" delay={100}>
               <div className="bg-stone-50 rounded-2xl p-8 border border-stone-100">
                 <h3 className="text-2xl font-bold text-slate-900 mb-3">Our Mission</h3>
-                <p className="text-slate-600 mb-7 leading-relaxed">
+                <p className="text-lg text-slate-600 mb-7 leading-relaxed">
                   To empower Indian businesses by providing a logistics infrastructure
                   that is as reliable as it is efficient, fostering growth through
                   seamless Pan-India connectivity.
                 </p>
-                <h4 className="text-lg font-bold text-slate-900 mb-4">Core Values</h4>
-                <ul className="space-y-3">
+                <h3 className="text-2xl font-bold text-slate-900 mb-3">Our Vision</h3>
+                <p className="text-lg text-slate-600 mb-7 leading-relaxed">
+                  To become a trusted leader in India's logistics industry by
+  building a smarter, safer, and more connected transportation
+  network. We aspire to drive business growth through sustainable
+  practices, innovative solutions, and long-lasting partnerships.
+                </p>
+                <h4 className="text-2xl font-bold text-slate-900 mb-4">Core Values</h4>
+                <ul className="text-lg space-y-3">
                   {[
                     'Integrity in every transaction',
                     'Safety first, always',

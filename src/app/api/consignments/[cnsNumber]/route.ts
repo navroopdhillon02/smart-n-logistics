@@ -70,7 +70,7 @@ export async function GET(
   }
 }
 
-// PUT — add tracking update, edit lorry number, edit consignee email, or add/edit POD (auth required)
+// PUT — add tracking update, edit lorry number, edit consignee email, add/edit POD, or full edit (auth required)
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ cnsNumber: string }> }
@@ -180,6 +180,65 @@ export async function PUT(
       return NextResponse.json({ success: true, consignment });
     }
 
+    // ── Full consignment edit — no tracking push, no notification ──────
+    if (body.onlyFullEdit) {
+      const EDITABLE_FIELDS = [
+        'cnsNumber', 'consignorName', 'fromAddress', 'fromState', 'consignorPhone',
+        'consignorGSTNo', 'consigneeName', 'toAddress', 'toState', 'consigneePhone',
+        'consigneeEmail', 'consigneeGSTNo', 'packages', 'packing', 'actualWeight',
+        'chargedWeight', 'declaredValue', 'description', 'lorryNo', 'eWayBillNo',
+        'invoiceNo', 'freight', 'grandTotal', 'basisOfBooking',
+      ];
+
+      const updates: Record<string, any> = {};
+      for (const key of EDITABLE_FIELDS) {
+        if (body[key] !== undefined) {
+          updates[key] = typeof body[key] === 'string' ? body[key].trim() : body[key];
+        }
+      }
+      if (body.date) updates.date = new Date(body.date);
+
+      if (!updates.consignorName || !updates.consigneeName || !updates.cnsNumber) {
+        return NextResponse.json(
+          { success: false, error: 'CNS number, consignor name and consignee name are required' },
+          { status: 400 }
+        );
+      }
+
+      if (body.consigneeEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.consigneeEmail)) {
+        return NextResponse.json(
+          { success: false, error: 'Enter a valid email address' },
+          { status: 400 }
+        );
+      }
+
+      // If the CNS number itself was changed, make sure it isn't taken
+      if (updates.cnsNumber !== cnsNumber.trim()) {
+        const clash = await Consignment.findOne({ cnsNumber: updates.cnsNumber });
+        if (clash) {
+          return NextResponse.json(
+            { success: false, error: 'CNS number already exists' },
+            { status: 409 }
+          );
+        }
+      }
+
+      const consignment = await Consignment.findOneAndUpdate(
+        { cnsNumber: cnsNumber.trim() },
+        { $set: updates },
+        { new: true }
+      );
+
+      if (!consignment) {
+        return NextResponse.json(
+          { success: false, error: 'CNS number not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({ success: true, consignment });
+    }
+
     // ── Normal tracking update — the ONLY branch that pushes to
     //    trackingUpdates and sends the customer a notification ──────────
     const { location, status, remarks } = body;
@@ -260,6 +319,41 @@ export async function PUT(
     return NextResponse.json({ success: true, consignment });
   } catch (error) {
     console.error('PUT consignment error:', error);
+    return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
+  }
+}
+
+// DELETE — remove a consignment (auth required)
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ cnsNumber: string }> }
+) {
+  try {
+    await connectDB();
+    const authUser = getUserFromRequest(req);
+
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+    }
+
+    // Optional: only let the head delete. Uncomment if your token includes `role`.
+    // if ((authUser as any).role !== 'head') {
+    //   return NextResponse.json({ success: false, error: 'Only head can delete' }, { status: 403 });
+    // }
+
+    const { cnsNumber } = await params;
+    const deleted = await Consignment.findOneAndDelete({ cnsNumber: cnsNumber.trim() });
+
+    if (!deleted) {
+      return NextResponse.json(
+        { success: false, error: 'CNS number not found' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('DELETE consignment error:', error);
     return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
   }
 }

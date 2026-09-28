@@ -1,10 +1,12 @@
 // 📁 FILE LOCATION: src/app/components/ConsignmentsTab.tsx
 // Mobile-responsive pass — layout/spacing only, no logic changed.
+// Added: Edit (pencil) and Delete (trash) icons in the list Action column.
 
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Camera, FileText, X } from 'lucide-react';
+import { Camera, FileText, X, Pencil, Trash2 } from 'lucide-react';
+
 
 const STATUS_COLORS: Record<string, string> = {
   'Booked': 'bg-blue-100 text-blue-800',
@@ -59,7 +61,8 @@ export default function ConsignmentsTab({
   const [consignments, setConsignments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any>(null);
-  const [view, setView] = useState<'list' | 'create' | 'update'>('list');
+  const [view, setView] = useState<'list' | 'create' | 'update' | 'edit'>('list');
+  const [editingCns, setEditingCns] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [submitMsg, setSubmitMsg] = useState('');
 
@@ -82,6 +85,9 @@ export default function ConsignmentsTab({
 
   const podCameraInputRef = useRef<HTMLInputElement>(null);
   const podGalleryInputRef = useRef<HTMLInputElement>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+const [deleting, setDeleting] = useState(false);
+const [deleteError, setDeleteError] = useState('');
 
   const [createForm, setCreateForm] = useState({
     cnsNumber: '',
@@ -367,6 +373,89 @@ const addPodFiles = async (fileList: FileList | null) => {
     }
   };
 
+  const getEmptyForm = () => ({
+    cnsNumber: '',
+    date: new Date().toISOString().split('T')[0],
+    consignorName: '', fromAddress: '', fromState: '', consignorPhone: '', consignorGSTNo: '',
+    consigneeName: '', toAddress: '', toState: '', consigneePhone: '', consigneeEmail: '', consigneeGSTNo: '',
+    packages: '', packing: '', actualWeight: '', chargedWeight: '', declaredValue: '',
+    description: '', lorryNo: '', eWayBillNo: '', invoiceNo: '', freight: '', grandTotal: '',
+    basisOfBooking: 'To Pay',
+  });
+
+  // Make sure "+ New Consignment" always opens a blank form (not leftover edit data)
+  useEffect(() => {
+    if (view === 'create') setCreateForm(getEmptyForm());
+  }, [view]);
+
+  const startEdit = (c: any) => {
+    const empty = getEmptyForm();
+    const filled: any = { ...empty };
+    for (const key of Object.keys(empty)) {
+      filled[key] = c[key] === undefined || c[key] === null ? (empty as any)[key] : String(c[key]);
+    }
+    filled.date = c.date ? new Date(c.date).toISOString().split('T')[0] : empty.date;
+    setCreateForm(filled);
+    setEditingCns(c.cnsNumber);
+    setSubmitMsg('');
+    setView('edit');
+  };
+
+  const handleEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitMsg('');
+    try {
+      const res = await fetch(`/api/consignments/${editingCns}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify({ ...createForm, onlyFullEdit: true }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSubmitMsg('✅ Consignment updated successfully!');
+        fetchConsignments();
+        setTimeout(() => {
+          setSubmitMsg('');
+          setView('list');
+        }, 1500);
+      } else {
+        setSubmitMsg(`❌ ${data.error}`);
+      }
+    } catch {
+      setSubmitMsg('❌ Something went wrong');
+    }
+  };
+
+    // Trash icon just opens the confirmation box
+  const handleDelete = (c: any) => {
+    setDeleteError('');
+    setDeleteTarget(c);
+  };
+
+  // "Yes, Delete" button inside the box does the real delete
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const res = await fetch(`/api/consignments/${deleteTarget.cnsNumber}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDeleteTarget(null);
+        fetchConsignments();
+      } else {
+        setDeleteError(data.error || 'Could not delete consignment');
+      }
+    } catch {
+      setDeleteError('Something went wrong');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const filtered = consignments.filter(c =>
     c.cnsNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.consignorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -375,6 +464,48 @@ const addPodFiles = async (fileList: FileList | null) => {
 
   if (view === 'list') return (
     <div>
+            {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => !deleting && setDeleteTarget(null)}
+        >
+          <div
+            className={`${card} border rounded-xl shadow-2xl w-full max-w-sm p-6 text-center`}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10">
+              <Trash2 size={22} className="text-red-500" />
+            </div>
+            <h3 className={`text-lg font-bold mb-2 ${text}`}>Delete Consignment?</h3>
+            <p className={`text-sm mb-1 ${sub}`}>Do you want to delete this CNS number?</p>
+            <p className={`text-base font-bold mb-2 ${text}`}>{deleteTarget.cnsNumber}</p>
+            
+
+            {deleteError && (
+              <p className="text-xs font-semibold text-red-600 mb-3">❌ {deleteError}</p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className={`flex-1 py-2.5 rounded-lg border text-sm font-semibold transition disabled:opacity-50 ${dark ? 'border-gray-600 text-gray-300 hover:bg-gray-700' : 'border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold transition"
+              >
+                {deleting ? 'Deleting...' : 'Yes, Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <input
           type="text"
@@ -459,6 +590,20 @@ const addPodFiles = async (fileList: FileList | null) => {
                               POD
                             </button>
                           )}
+                          <button
+                            onClick={() => startEdit(c)}
+                            title="Edit consignment"
+                            className={`p-1.5 rounded border transition ${dark ? 'border-gray-600 text-blue-400 hover:bg-gray-700' : 'border-gray-300 text-blue-600 hover:bg-gray-100'}`}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(c)}
+                            title="Delete consignment"
+                            className="p-1.5 rounded border border-red-500/40 text-red-500 hover:bg-red-500/10 transition"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -472,16 +617,16 @@ const addPodFiles = async (fileList: FileList | null) => {
     </div>
   );
 
-  if (view === 'create') return (
+  if (view === 'create' || view === 'edit') return (
     <div>
       <div className="flex items-center gap-3 mb-6">
         <button onClick={() => setView('list')} className={`${sub} hover:${text} text-sm`}>
           ← Back
         </button>
-        <h2 className={`font-bold text-lg sm:text-xl ${text}`}>New Consignment</h2>
+        <h2 className={`font-bold text-lg sm:text-xl ${text}`}>{view === 'edit' ? `Edit Consignment ${editingCns}` : 'New Consignment'}</h2>
       </div>
 
-      <form onSubmit={handleCreate} className={`${card} border rounded-lg p-4 sm:p-6 space-y-6`}>
+      <form onSubmit={view === 'edit' ? handleEdit : handleCreate} className={`${card} border rounded-lg p-4 sm:p-6 space-y-6`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={`block text-xs font-bold mb-1 ${sub}`}>CNS NUMBER *</label>
@@ -690,7 +835,7 @@ const addPodFiles = async (fileList: FileList | null) => {
           </button>
           <button type="submit"
             className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold text-sm transition">
-            Create Consignment
+            {view === 'edit' ? 'Save Changes' : 'Create Consignment'}
           </button>
         </div>
       </form>
