@@ -115,6 +115,7 @@ const [deleteError, setDeleteError] = useState('');
     freight: '',
     grandTotal: '',
     basisOfBooking: 'To Pay',
+    typeOfLoad: 'Part Load',
   });
 
   const [updateForm, setUpdateForm] = useState({
@@ -380,7 +381,7 @@ const addPodFiles = async (fileList: FileList | null) => {
     consigneeName: '', toAddress: '', toState: '', consigneePhone: '', consigneeEmail: '', consigneeGSTNo: '',
     packages: '', packing: '', actualWeight: '', chargedWeight: '', declaredValue: '',
     description: '', lorryNo: '', eWayBillNo: '', invoiceNo: '', freight: '', grandTotal: '',
-    basisOfBooking: 'To Pay',
+    basisOfBooking: 'To Pay', typeOfLoad: 'Part Load',
   });
 
   // Make sure "+ New Consignment" always opens a blank form (not leftover edit data)
@@ -791,13 +792,47 @@ const addPodFiles = async (fileList: FileList | null) => {
               </select>
             </div>
           </div>
-          <div className="mt-4">
-            <label className={`block text-xs font-bold mb-1 ${sub}`}>DESCRIPTION OF GOODS</label>
-            <input value={createForm.description}
-              onChange={e => setCreateForm(p => ({ ...p, description: e.target.value }))}
-              placeholder="What is being shipped?"
-              className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
-          </div>
+           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5 w-full">
+
+  {/* Type of Load — 1/3 width */}
+  <div className="min-w-0">
+    <label className={`block text-xs font-bold mb-1 ${sub}`}>
+      TYPE OF LOAD
+    </label>
+    <select
+      value={createForm.typeOfLoad}
+      onChange={e =>
+        setCreateForm(p => ({
+          ...p,
+          typeOfLoad: e.target.value
+        }))
+      }
+      className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}
+    >
+      <option>Part Load</option>
+      <option>Full Load</option>
+    </select>
+  </div>
+
+  {/* Description — 2/3 width */}
+  <div className="md:col-span-2 min-w-0">
+    <label className={`block text-xs font-bold mb-1 ${sub}`}>
+      DESCRIPTION OF GOODS
+    </label>
+    <input
+      value={createForm.description}
+      onChange={e =>
+        setCreateForm(p => ({
+          ...p,
+          description: e.target.value
+        }))
+      }
+      placeholder="What is being shipped?"
+      className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}
+    />
+  </div>
+
+</div>
         </div>
 
         <div>

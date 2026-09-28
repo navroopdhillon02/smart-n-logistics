@@ -95,11 +95,14 @@ const STEPS: { key: string; label: string; iconDone: string; iconTodo: string }[
 
 /** Small icon shown inline inside the status badge, matching the badge's color. */
 function badgeIconFor(status: string): string {
-  const s = status.toLowerCase();
-  if (s.includes('deliver')) return 'home-green';
-  if (s.includes('cancel') || s.includes('hold') || s.includes('delayed')) return 'alert-red-badge';
+  const s = status.toLowerCase().trim();
+
   if (s.includes('out for')) return 'box-amber';
+  if (s.includes('delivered')) return 'home-green';
+  if (s.includes('cancel') || s.includes('hold') || s.includes('delayed'))
+    return 'alert-red-badge';
   if (s.includes('transit')) return 'truck-amber';
+
   return 'cart-blue';
 }
 
@@ -111,19 +114,34 @@ const COMPANY_CONTACT = {
 };
 
 function stepIndexFor(status: string): number {
-  const s = status.toLowerCase();
-  if (s.includes('deliver')) return 3;
+  const s = status.toLowerCase().trim();
+
   if (s.includes('out for')) return 2;
-  if (s.includes('transit') || s.includes('delayed') || s.includes('dispatch')) return 1;
+  if (s.includes('delivered')) return 3;
+  if (
+    s.includes('transit') ||
+    s.includes('delayed') ||
+    s.includes('dispatch')
+  ) return 1;
+
   return 0;
 }
 
 function statusBadgeColor(status: string) {
-  const s = status.toLowerCase();
-  if (s.includes('deliver')) return { bg: '#dcfce7', fg: '#166534' };
-  if (s.includes('cancel') || s.includes('hold')) return { bg: '#fee2e2', fg: '#991b1b' };
-  if (s.includes('delayed')) return { bg: '#fee2e2', fg: '#991b1b' };
-  if (s.includes('transit') || s.includes('out for')) return { bg: '#fef3c7', fg: '#92400e' };
+  const s = status.toLowerCase().trim();
+
+  if (s.includes('out for'))
+    return { bg: '#fef3c7', fg: '#92400e' };
+
+  if (s.includes('delivered'))
+    return { bg: '#dcfce7', fg: '#166534' };
+
+  if (s.includes('cancel') || s.includes('hold') || s.includes('delayed'))
+    return { bg: '#fee2e2', fg: '#991b1b' };
+
+  if (s.includes('transit'))
+    return { bg: '#fef3c7', fg: '#92400e' };
+
   return { bg: '#dbeafe', fg: '#1e40af' };
 }
 
