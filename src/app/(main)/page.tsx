@@ -192,7 +192,7 @@ export default function Home() {
                 </Link>
                 <Link
                   href="/track"
-                  className="w-full sm:w-auto text-center bg-amber-500 text-black px-6 sm:px-8 py-3.5 rounded-lg font-semibold hover:bg-white hover:text-slate-950 sm:hover:scale-105 transition-all duration-200"
+                  className="w-full sm:w-auto text-center bg-amber-500 text-black px-6 sm:px-8 py-3.5 rounded-lg font-bold hover:bg-white hover:text-slate-950 sm:hover:scale-105 transition-all duration-200"
                 >
                   Track Shipment
                 </Link>
