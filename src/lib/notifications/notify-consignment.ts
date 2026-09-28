@@ -38,6 +38,10 @@
 // SIZE BUMP: icons/circles/bar enlarged from the original pass — CIRCLE_SIZE
 // 58→80, ICON_SIZE 30→42, connector bar height 3px→7px. SLOT_SIZE (the
 // invisible centering box for the current-step halo) is 96.
+//
+// TIMELINE DATES: the Booked date is always kept. Dates for the other steps
+// can be passed via `stepDates` (keyed by 'In Transit', 'Out for Delivery',
+// 'Delivered') so earlier steps keep their dates on later updates.
 
 import { sendEmail } from './mailer';
 import { sendSms } from './sms';
@@ -62,6 +66,7 @@ export interface NotifyArgs {
   lorryNo?: string;
   basisOfBooking?: string;
   bookedDate?: Date | string;
+  stepDates?: Record<string, Date | string>; // e.g. { 'In Transit': '2026-09-20', 'Out for Delivery': ... }
 }
 
 export interface NotifyResult {
@@ -235,8 +240,20 @@ function stepTrackerHtml(args: NotifyArgs): string {
     const labelWeight = isCurrent ? '700' : '600';
 
     let dateLabel = '—';
-    if (i === 0) dateLabel = formatDate(args.bookedDate);
-    else if (isCurrent) dateLabel = formatDate(new Date());
+    if (i === 0) {
+      // Booked date is always kept; falls back to today only if it's the
+      // current step and no date was given.
+      dateLabel = args.bookedDate
+        ? formatDate(args.bookedDate)
+        : isCurrent
+          ? formatDate(new Date())
+          : '—';
+    } else if (args.stepDates?.[step.key]) {
+      // Earlier steps keep the date they were reached on.
+      dateLabel = formatDate(args.stepDates[step.key]);
+    } else if (isCurrent) {
+      dateLabel = formatDate(new Date());
+    }
 
     labelRowCells += `
       <td width="${ICON_COL_PCT}%" align="center" valign="top" style="padding:0;">
@@ -383,6 +400,51 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
     </div>
   </div>
 </div>`.trim();
+}
+
+/**
+ * Builds NotifyArgs from a saved consignment document, including the booking
+ * date and the date each step was first reached (from trackingUpdates), so
+ * every email shows the full timeline with real dates.
+ */
+export function buildNotifyArgsFromConsignment(
+  c: any,
+  override: { status: string; location?: string; remarks?: string }
+): NotifyArgs {
+  const stepDates: Record<string, Date | string> = {};
+  const updates: any[] = Array.isArray(c.trackingUpdates) ? c.trackingUpdates : [];
+
+  for (const u of updates) {
+    if (!u?.status || !u?.timestamp) continue;
+    const s = String(u.status).toLowerCase();
+    if (s.includes('cancel') || s.includes('hold') || s.includes('delayed')) continue;
+    const idx = stepIndexFor(u.status);
+    if (idx === 0) continue; // Booked uses bookedDate
+    const key = STEPS[idx].key;
+    if (!stepDates[key]) stepDates[key] = u.timestamp; // keep the first time it was reached
+  }
+
+  return {
+    cnsNumber: c.cnsNumber,
+    status: override.status,
+    location: override.location,
+    remarks: override.remarks,
+    email: c.consigneeEmail || undefined,
+    phone: c.consigneePhone || undefined,
+    customerName: c.consigneeName,
+    consignorName: c.consignorName,
+    fromAddress: c.fromAddress,
+    fromState: c.fromState,
+    consigneeName: c.consigneeName,
+    toAddress: c.toAddress,
+    toState: c.toState,
+    packages: c.packages,
+    actualWeight: c.actualWeight,
+    lorryNo: c.lorryNo,
+    basisOfBooking: c.basisOfBooking,
+    bookedDate: c.bookedDate || c.createdAt,
+    stepDates,
+  };
 }
 
 function buildSmsText(args: NotifyArgs, trackingUrl: string) {

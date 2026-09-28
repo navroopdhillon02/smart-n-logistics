@@ -551,6 +551,9 @@ export default function Home() {
                       <p className="font-semibold">
                         info@smartnlogisticsservice.com
                       </p>
+                      <p className="font-semibold">
+                        smartnlogisticsservice@gmail.com
+                      </p>
 
                     </div>
 
@@ -560,7 +563,7 @@ export default function Home() {
                   {/* Phone */}
 
                   <a
-                    href="tel:+91 0000000000"
+                    href="tel:+917620541167"
                     className="flex items-center gap-4 text-white group"
                   >
 
@@ -576,8 +579,10 @@ export default function Home() {
                         Call Us
                       </p>
 
-                      <p className="font-semibold">
+                      <p className="font-semibold" >
                         +91 7620541167<br />
+                      </p>
+                      <p className="font-semibold">
                         +91 9813284560
                       </p>
 

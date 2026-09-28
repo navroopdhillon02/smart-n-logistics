@@ -1,13 +1,22 @@
 // 📁 FILE LOCATION: src/app/api/consignments/[cnsNumber]/route.ts
 // COMPLETE FILE — replace your entire file with this, don't merge piece by piece.
+//
+// NOTE: This route already sends an email on EVERY status update (Booked,
+// In Transit, Out for Delivery, Delivered) — there is no status check that
+// skips any status. The timeline dates now come from
+// buildNotifyArgsFromConsignment (notify-consignment.ts), which reads
+// bookedDate + trackingUpdates so earlier steps keep their dates.
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Consignment from '@/models/Consignment';
 import User from '@/models/User';
 import { getUserFromRequest } from '@/lib/auth';
-import { notifyConsignmentUpdate } from '@/lib/notifications/notify-consignment';
+import {
+  notifyConsignmentUpdate,
+  buildNotifyArgsFromConsignment,
+} from '@/lib/notifications/notify-consignment';
 
 // GET single consignment (PUBLIC — for customer tracking, no auth required)
 export async function GET(
@@ -206,40 +215,47 @@ export async function PUT(
       );
     }
 
-    // ── Fire customer notification in the BACKGROUND — email only ──────
-    // Deliberately NOT awaited — a slow/misconfigured SMTP provider must
-    // never delay or break the tracking update itself.
+    // ── Customer notification, sent AFTER the response ─────────────────
+    // after() keeps the serverless function alive until the email finishes,
+    // while still not delaying the admin's response. A plain un-awaited
+    // promise can be frozen/killed by Vercel the moment the response is
+    // sent, which silently drops the email.
+    //
+    // buildNotifyArgsFromConsignment includes the full tracking history and
+    // booking date, so every email (Booked → In Transit → Out for Delivery
+    // → Delivered) shows the complete timeline with real dates.
     const c = consignment as any;
-    notifyConsignmentUpdate({
-      cnsNumber: c.cnsNumber,
-      status,
-      location,
-      remarks,
-      email: c.consigneeEmail,
-      customerName: c.consigneeName,
-    })
-      .then(async (notification) => {
-        const logEntries: any[] = [];
+    const notifyArgs = buildNotifyArgsFromConsignment(c, { status, location, remarks });
+
+    after(async () => {
+      try {
+        const notification = await notifyConsignmentUpdate(notifyArgs);
+
         if (notification.email.attempted) {
-          logEntries.push({
-            channel: 'email',
-            status,
-            to: c.consigneeEmail,
-            success: notification.email.success,
-            error: notification.email.error,
-            sentAt: new Date(),
-          });
-        }
-        if (logEntries.length) {
           await Consignment.findOneAndUpdate(
             { cnsNumber: cnsNumber.trim() },
-            { $push: { notificationLog: { $each: logEntries } } }
+            {
+              $push: {
+                notificationLog: {
+                  $each: [
+                    {
+                      channel: 'email',
+                      status,
+                      to: c.consigneeEmail,
+                      success: notification.email.success,
+                      error: notification.email.error,
+                      sentAt: new Date(),
+                    },
+                  ],
+                },
+              },
+            }
           );
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error(`[notify] Background notification crashed for ${c.cnsNumber}:`, err);
-      });
+      }
+    });
 
     return NextResponse.json({ success: true, consignment });
   } catch (error) {
