@@ -416,3 +416,4 @@ export async function DELETE(
     return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
   }
 }
+//error check
