@@ -54,15 +54,30 @@ export interface NotifyArgs {
   phone?: string;
   customerName?: string;
 
+  fromLocation?: string;
+  toLocation?: string;
   consignorName?: string;
+  consignorPhone?: string;
+  consignorGSTNo?: string;
   fromAddress?: string;
   fromState?: string;
   consigneeName?: string;
+  consigneePhone?: string;
+  consigneeEmail?: string;
+  consigneeGSTNo?: string;
   toAddress?: string;
   toState?: string;
   packages?: number;
+  packing?: string;
   actualWeight?: string;
+  chargedWeight?: string;
+  declaredValue?: number;
+  description?: string;
   lorryNo?: string;
+  eWayBillNo?: string;
+  invoiceNo?: string;
+  freight?: number;
+  grandTotal?: number;
   basisOfBooking?: string;
   bookedDate?: Date | string;
   stepDates?: Record<string, Date | string>; // e.g. { 'In Transit': '2026-09-20', 'Out for Delivery': ... }
@@ -107,9 +122,6 @@ function badgeIconFor(status: string): string {
 
 const COMPANY_CONTACT = {
   name: 'Smart N Logistics',
-  workingAddress: 'Shop No-9, RTO Building, B-Wing, Purnanagar, Chinchwad, Pune – 411019',
-  phones: ['+91 7620541167', '+91 9813284560'],
-  emails: ['info@smartnlogisticsservice.com', 'smartnlogisticsservice@gmail.com'],
 };
 
 function stepIndexFor(status: string): number {
@@ -301,37 +313,6 @@ function stepTrackerHtml(args: NotifyArgs): string {
   `;
 }
 
-function contactCardHtml(): string {
-  const row = (iconName: string, alt: string, label: string, lines: string[]) => `
-    <tr>
-      <td style="padding:14px 0; vertical-align:top; width:40px;">
-        <table role="presentation" width="32" cellpadding="0" cellspacing="0">
-          <tr>
-            <td width="32" height="32" align="center" valign="middle" style="border:1px solid #f59e0b; border-radius:6px;">
-              ${iconImg(iconName, 20, alt)}
-            </td>
-          </tr>
-        </table>
-      </td>
-      <td style="padding:14px 0 14px 12px; vertical-align:top;">
-        <p style="margin:0 0 4px 0; font-size:14px; font-weight:bold; color:#1f2937;">${label}</p>
-        ${lines
-          .map(
-            (l) =>
-              `<p style="margin:0; font-size:13px; color:#4b5563; line-height:1.5;">${l}</p>`
-          )
-          .join('')}
-      </td>
-    </tr>`;
-
-  return `
-    <table class="email-contact" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb; border-radius:8px; padding:4px 20px;">
-      ${row('pin-orange', 'Location', 'Working Office', [COMPANY_CONTACT.workingAddress])}
-      ${row('phone-orange', 'Phone', 'Phone', COMPANY_CONTACT.phones)}
-      ${row('mail-orange', 'Email', 'Email', COMPANY_CONTACT.emails)}
-    </table>`;
-}
-
 function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
   const badge = statusBadgeColor(args.status);
 
@@ -404,44 +385,65 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
     <p style="color:#374151; line-height:1.6; margin:20px 0 4px 0;">
       Hi <strong>${args.customerName || 'there'}</strong>,
     </p>
-    <p style="color:#374151; line-height:1.6; margin:8px 0 20px 0;">
-      Your consignment status has been updated to <strong>${args.status}</strong>${args.location ? ` at ${args.location}` : ''}.
-      ${args.remarks ? args.remarks : ''}
+    <p style="color:#374151; line-height:1.6; margin:8px 0 16px 0;">
+      Your consignment status is <strong>${args.status}</strong>${args.location ? ` at ${args.location}` : ''}.${args.remarks ? ` ${args.remarks}` : ''}
     </p>
 
-    ${
-      args.consignorName || args.consigneeName
-        ? `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px 0;">
       <tr>
-        <td class="email-address-cell" style="width:50%; background-color:#f9fafb; padding:14px; border-radius:8px 0 0 8px; vertical-align:top;">
-          <p style="margin:0 0 4px 0; font-size:11px; letter-spacing:0.5px; color:#9ca3af; text-transform:uppercase;">From</p>
-          <p style="margin:0; font-weight:bold; color:#1f2937; font-size:14px;">${args.consignorName || '—'}</p>
-          <p class="email-wrap-text" style="margin:4px 0 0 0; color:#6b7280; font-size:12px; line-height:1.5;">${args.fromAddress || ''}${args.fromState ? `<br/>${args.fromState}` : ''}</p>
+        <td class="email-address-cell" style="width:50%; background-color:#eff6ff; padding:12px; border-radius:8px 0 0 8px; vertical-align:top;">
+          <p style="margin:0 0 4px 0; font-size:10px; letter-spacing:0.5px; color:#2563eb; font-weight:bold; text-transform:uppercase;">Source · From</p>
+          <p class="email-wrap-text" style="margin:0; font-weight:bold; color:#1f2937; font-size:14px; line-height:1.4;">${args.fromLocation || '—'}</p>
         </td>
-        <td class="email-address-cell" style="width:50%; background-color:#f9fafb; padding:14px; border-radius:0 8px 8px 0; vertical-align:top; border-left:1px solid #e5e7eb;">
-          <p style="margin:0 0 4px 0; font-size:11px; letter-spacing:0.5px; color:#9ca3af; text-transform:uppercase;">To</p>
-          <p style="margin:0; font-weight:bold; color:#1f2937; font-size:14px;">${args.consigneeName || '—'}</p>
-          <p class="email-wrap-text" style="margin:4px 0 0 0; color:#6b7280; font-size:12px; line-height:1.5;">${args.toAddress || ''}${args.toState ? `<br/>${args.toState}` : ''}</p>
+        <td class="email-address-cell" style="width:50%; background-color:#eff6ff; padding:12px; border-radius:0 8px 8px 0; vertical-align:top; border-left:1px solid #dbeafe;">
+          <p style="margin:0 0 4px 0; font-size:10px; letter-spacing:0.5px; color:#047857; font-weight:bold; text-transform:uppercase;">Destination · To</p>
+          <p class="email-wrap-text" style="margin:0; font-weight:bold; color:#1f2937; font-size:14px; line-height:1.4;">${args.toLocation || '—'}</p>
         </td>
       </tr>
-    </table>`
-        : ''
-    }
+    </table>
 
-    ${
-      args.packages || args.actualWeight || args.lorryNo || args.basisOfBooking
-        ? `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+    <h3 style="margin:18px 0 8px 0; color:#1f2937; font-size:14px;">Sender &amp; Receiver</h3>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px 0; border:1px solid #e5e7eb; border-radius:8px;">
       <tr>
-        ${args.packages ? `<td class="email-metric" style="background-color:#eff6ff; padding:10px; border-radius:6px; text-align:center;"><div style="font-size:11px; color:#6b7280;">Packages</div><div style="font-weight:bold; color:#1f2937;">${args.packages}</div></td><td class="email-metric-gap" style="width:8px;"></td>` : ''}
-        ${args.actualWeight ? `<td class="email-metric" style="background-color:#eff6ff; padding:10px; border-radius:6px; text-align:center;"><div style="font-size:11px; color:#6b7280;">Weight</div><div style="font-weight:bold; color:#1f2937;">${args.actualWeight} kg</div></td><td class="email-metric-gap" style="width:8px;"></td>` : ''}
-        ${args.lorryNo ? `<td class="email-metric" style="background-color:#eff6ff; padding:10px; border-radius:6px; text-align:center;"><div style="font-size:11px; color:#6b7280;">Lorry No.</div><div style="font-weight:bold; color:#1f2937;">${args.lorryNo}</div></td><td class="email-metric-gap" style="width:8px;"></td>` : ''}
-        ${args.basisOfBooking ? `<td class="email-metric" style="background-color:#eff6ff; padding:10px; border-radius:6px; text-align:center;"><div style="font-size:11px; color:#6b7280;">Booking</div><div style="font-weight:bold; color:#1f2937;">${args.basisOfBooking}</div></td>` : ''}
+        <td class="email-address-cell" width="50%" valign="top" style="padding:12px;">
+          <p style="margin:0 0 5px 0; color:#2563eb; font-size:10px; font-weight:bold; text-transform:uppercase;">Consignor / Sender</p>
+          <p style="margin:0; color:#111827; font-size:13px; font-weight:bold;">${args.consignorName || '—'}</p>
+          <p class="email-wrap-text" style="margin:4px 0 0 0; color:#4b5563; font-size:11px; line-height:1.45;">${args.fromAddress || ''}${args.fromState ? `<br/>${args.fromState}` : ''}</p>
+          ${args.consignorPhone ? `<p style="margin:4px 0 0 0; color:#4b5563; font-size:11px;">Phone: ${args.consignorPhone}</p>` : ''}
+          ${args.consignorGSTNo ? `<p style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">GST: ${args.consignorGSTNo}</p>` : ''}
+        </td>
+        <td class="email-address-cell" width="50%" valign="top" style="padding:12px; border-left:1px solid #e5e7eb;">
+          <p style="margin:0 0 5px 0; color:#047857; font-size:10px; font-weight:bold; text-transform:uppercase;">Consignee / Receiver</p>
+          <p style="margin:0; color:#111827; font-size:13px; font-weight:bold;">${args.consigneeName || '—'}</p>
+          <p class="email-wrap-text" style="margin:4px 0 0 0; color:#4b5563; font-size:11px; line-height:1.45;">${args.toAddress || ''}${args.toState ? `<br/>${args.toState}` : ''}</p>
+          ${args.consigneePhone ? `<p style="margin:4px 0 0 0; color:#4b5563; font-size:11px;">Phone: ${args.consigneePhone}</p>` : ''}
+          ${args.consigneeEmail ? `<p class="email-wrap-text" style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">Email: ${args.consigneeEmail}</p>` : ''}
+          ${args.consigneeGSTNo ? `<p style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">GST: ${args.consigneeGSTNo}</p>` : ''}
+        </td>
       </tr>
-    </table>`
-        : ''
-    }
+    </table>
+
+    <h3 style="margin:18px 0 8px 0; color:#1f2937; font-size:14px;">Cargo &amp; Charges</h3>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0; border:1px solid #e5e7eb;">
+      ${[
+        ['Packages', args.packages],
+        ['Packing', args.packing],
+        ['Description of goods', args.description],
+        ['Actual weight', args.actualWeight ? `${args.actualWeight} kg` : undefined],
+        ['Charged weight', args.chargedWeight ? `${args.chargedWeight} kg` : undefined],
+        ['Declared value', args.declaredValue],
+        ['Lorry number', args.lorryNo],
+        ['E-way bill number', args.eWayBillNo],
+        ['Invoice number', args.invoiceNo],
+        ['Freight', args.freight],
+        ['Grand total', args.grandTotal],
+        ['Basis of booking', args.basisOfBooking],
+      ].filter(([, value]) => value !== undefined && value !== null && value !== '').map(([label, value]) => `
+        <tr>
+          <td style="width:42%; padding:7px 10px; border-bottom:1px solid #e5e7eb; color:#6b7280; font-size:11px;">${label}</td>
+          <td class="email-wrap-text" style="padding:7px 10px; border-bottom:1px solid #e5e7eb; color:#1f2937; font-size:11px; font-weight:bold;">${value}</td>
+        </tr>`).join('')}
+    </table>
 
     <div class="email-cta" style="text-align:center; margin:24px 0 8px 0;">
       <a href="${trackingUrl}"
@@ -450,9 +452,6 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
       </a>
     </div>
 
-    <div style="margin-top:20px;">
-      ${contactCardHtml()}
-    </div>
   </div>
 </div>
 </body>
@@ -481,6 +480,8 @@ export function buildNotifyArgsFromConsignment(
     if (!stepDates[key]) stepDates[key] = u.timestamp; // keep the first time it was reached
   }
 
+  const latestRouteSnapshot = [...updates].reverse().find((update) => update?.fromLocation || update?.toLocation);
+
   return {
     cnsNumber: c.cnsNumber,
     status: override.status,
@@ -489,15 +490,30 @@ export function buildNotifyArgsFromConsignment(
     email: c.consigneeEmail || undefined,
     phone: c.consigneePhone || undefined,
     customerName: c.consigneeName,
+    fromLocation: c.fromLocation || latestRouteSnapshot?.fromLocation,
+    toLocation: c.toLocation || latestRouteSnapshot?.toLocation,
     consignorName: c.consignorName,
+    consignorPhone: c.consignorPhone,
+    consignorGSTNo: c.consignorGSTNo,
     fromAddress: c.fromAddress,
     fromState: c.fromState,
     consigneeName: c.consigneeName,
+    consigneePhone: c.consigneePhone,
+    consigneeEmail: c.consigneeEmail,
+    consigneeGSTNo: c.consigneeGSTNo,
     toAddress: c.toAddress,
     toState: c.toState,
     packages: c.packages,
+    packing: c.packing,
     actualWeight: c.actualWeight,
+    chargedWeight: c.chargedWeight,
+    declaredValue: c.declaredValue,
+    description: c.description,
     lorryNo: c.lorryNo,
+    eWayBillNo: c.eWayBillNo,
+    invoiceNo: c.invoiceNo,
+    freight: c.freight,
+    grandTotal: c.grandTotal,
     basisOfBooking: c.basisOfBooking,
     bookedDate: c.bookedDate || c.createdAt,
     stepDates,

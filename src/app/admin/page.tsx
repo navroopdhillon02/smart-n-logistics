@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Image from 'next/image';
+import { UserRound } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle';
 import ConsignmentsTab from '../components/ConsignmentsTab';
 import EmployeesTab from '../admin/components/EmployeesTab';
@@ -127,21 +129,26 @@ export default function AdminDashboard() {
               className={`rounded-md transition-all w-8 h-8 sm:w-9 sm:h-9 ${theme === 'light' ? 'invert' : ''}`}
             />
             <h1 className={`font-bold text-base sm:text-lg ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-              Admin Dashboard
+              {isHead ? 'Admin Dashboard' : 'SNLS Dashboard'}
             </h1>
           </div>
           <div className="flex items-center gap-3 sm:gap-6 flex-wrap">
             <div className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-              <span className="hidden sm:inline">Welcome, </span>
+              <span>Welcome, </span>
               <span className={`font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                {user.name}
+                {isHead ? 'Admin' : user.name}
               </span>
-              {isHead && (
-                <span className="ml-2 px-2 py-0.5 rounded text-[10px] sm:text-xs font-bold bg-amber-500/20 text-amber-400">
-                  HEAD
-                </span>
-              )}
             </div>
+            {!isHead && (
+              <Link
+                href="/admin/profile"
+                aria-label="Open employee profile"
+                title="Profile"
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition ${theme === 'dark' ? 'border-gray-600 text-gray-300 hover:border-amber-400 hover:text-amber-300' : 'border-gray-300 text-gray-600 hover:border-amber-500 hover:text-amber-600'}`}
+              >
+                <UserRound size={19} aria-hidden="true" />
+              </Link>
+            )}
             <ThemeToggle theme={theme} setTheme={setTheme} />
             <button
               onClick={handleLogout}

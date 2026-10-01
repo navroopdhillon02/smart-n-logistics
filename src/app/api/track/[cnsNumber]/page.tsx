@@ -109,20 +109,19 @@ export default async function TrackPage({
             </span>
           </div>
 
-          {/* Basic details — only shown if present, since your schema may vary */}
-          <div className="grid sm:grid-cols-2 gap-4 mb-8 text-sm">
-            {consignment.lorryNo && <Detail label="Lorry Number" value={consignment.lorryNo} />}
-            {consignment.customerName && (
-              <Detail label="Recipient" value={consignment.customerName} />
-            )}
-            {consignment.serviceType && (
-              <Detail label="Service" value={consignment.serviceType} />
-            )}
-            {consignment.deliveryAddress && (
-              <div className="sm:col-span-2">
-                <Detail label="Delivery Address" value={consignment.deliveryAddress} />
-              </div>
-            )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+            <div className="min-w-0 border-l-4 border-blue-500 bg-blue-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-blue-700">Source · From</p>
+              <p className="mt-1 break-words font-bold text-gray-900">
+                {consignment.fromLocation || 'Source not provided'}
+              </p>
+            </div>
+            <div className="min-w-0 border-l-4 border-emerald-500 bg-emerald-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Destination · To</p>
+              <p className="mt-1 break-words font-bold text-gray-900">
+                {consignment.toLocation || 'Destination not provided'}
+              </p>
+            </div>
           </div>
 
           {/* Proof of Delivery — only shown once delivered and images exist */}
@@ -181,14 +180,5 @@ export default async function TrackPage({
         </div>
       </div>
     </main>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs uppercase tracking-wide text-gray-500 mb-0.5">{label}</p>
-      <p className="text-gray-900">{value}</p>
-    </div>
   );
 }

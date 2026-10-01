@@ -8,6 +8,8 @@ export interface ITrackingUpdate {
   location: string;
   status: string;
   remarks?: string;
+  fromLocation?: string;
+  toLocation?: string;
   updatedBy: mongoose.Types.ObjectId | string;
   timestamp: Date;
 }
@@ -24,6 +26,8 @@ export interface INotificationLog {
 export interface IConsignment extends Document {
   cnsNumber: string;
   date: Date;
+  fromLocation?: string;
+  toLocation?: string;
 
   // Consignor (sender)
   consignorName: string;
@@ -76,6 +80,8 @@ const TrackingUpdateSchema = new Schema<ITrackingUpdate>(
     location: { type: String, required: true },
     status: { type: String, required: true },
     remarks: String,
+    fromLocation: { type: String, trim: true },
+    toLocation: { type: String, trim: true },
     updatedBy: { type: Schema.Types.Mixed }, // ObjectId on new records, plain string on legacy ones
     timestamp: { type: Date, default: Date.now },
   },
@@ -98,6 +104,8 @@ const ConsignmentSchema = new Schema<IConsignment>(
   {
     cnsNumber: { type: String, required: true, unique: true, index: true, trim: true },
     date: { type: Date, default: Date.now },
+    fromLocation: { type: String, trim: true },
+    toLocation: { type: String, trim: true },
 
     consignorName: { type: String, required: true },
     consignorPhone: String,

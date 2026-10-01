@@ -5,7 +5,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Camera, FileText, X, Pencil, Trash2 } from 'lucide-react';
+import { Camera, FileText, X, Pencil, Trash2, Download } from 'lucide-react';
 
 
 const STATUS_COLORS: Record<string, string> = {
@@ -18,6 +18,22 @@ const STATUS_COLORS: Record<string, string> = {
 
 const STATUSES = ['Booked', 'In Transit', 'Out for Delivery', 'Delivered', 'Delayed'];
 const MAX_POD_IMAGES = 6;
+
+function localDateTimeValue(date = new Date()): string {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
+
+function formatUpdateDateTime(value?: string | Date): string {
+  if (!value) return 'Date and time unavailable';
+  return new Date(value).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function authHeaders() {
   const token = typeof window !== 'undefined' ? localStorage.getItem('adminToken') : null;
@@ -65,6 +81,8 @@ export default function ConsignmentsTab({
   const [editingCns, setEditingCns] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [submitMsg, setSubmitMsg] = useState('');
+  const [reportDownloading, setReportDownloading] = useState(false);
+  const [reportError, setReportError] = useState('');
 
   const [editingLorry, setEditingLorry] = useState(false);
   const [lorryValue, setLorryValue] = useState('');
@@ -92,6 +110,8 @@ const [deleteError, setDeleteError] = useState('');
   const [createForm, setCreateForm] = useState({
     cnsNumber: '',
     date: new Date().toISOString().split('T')[0],
+    fromLocation: '',
+    toLocation: '',
     consignorName: '',
     fromAddress: '',
     fromState: '',
@@ -122,7 +142,12 @@ const [deleteError, setDeleteError] = useState('');
     location: '',
     status: 'In Transit',
     remarks: '',
+    timestamp: localDateTimeValue(),
   });
+
+  const deliveryUpdate = [...(selected?.trackingUpdates || [])]
+    .reverse()
+    .find((update: any) => update.status === 'Delivered');
 
   const fetchConsignments = async () => {
     try {
@@ -294,20 +319,54 @@ const addPodFiles = async (fileList: FileList | null) => {
       const res = await fetch(`/api/consignments/${selected.cnsNumber}`, {
         method: 'PUT',
         headers: authHeaders(),
-        body: JSON.stringify(updateForm),
+        body: JSON.stringify({
+          ...updateForm,
+          fromLocation: selected.fromLocation,
+          toLocation: selected.toLocation,
+          timestamp: new Date(updateForm.timestamp).toISOString(),
+        }),
       });
       const data = await res.json();
       if (data.success) {
         setSubmitMsg('✅ Tracking updated!');
         setSelected(data.consignment);
         fetchConsignments();
-        setUpdateForm({ location: '', status: 'In Transit', remarks: '' });
+        setUpdateForm({ location: '', status: 'In Transit', remarks: '', timestamp: localDateTimeValue() });
         setTimeout(() => setSubmitMsg(''), 3000);
       } else {
         setSubmitMsg(`❌ ${data.error}`);
       }
     } catch {
       setSubmitMsg('❌ Something went wrong');
+    }
+  };
+
+  const handleDownloadReport = async () => {
+    if (!selected) return;
+    setReportDownloading(true);
+    setReportError('');
+    try {
+      const res = await fetch(`/api/consignments/${encodeURIComponent(selected.cnsNumber)}/report`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Could not generate the delivery report.');
+      }
+
+      const pdf = await res.blob();
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `consignment-${selected.cnsNumber}-delivery-report.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : 'Could not download the delivery report.');
+    } finally {
+      setReportDownloading(false);
     }
   };
 
@@ -377,6 +436,7 @@ const addPodFiles = async (fileList: FileList | null) => {
   const getEmptyForm = () => ({
     cnsNumber: '',
     date: new Date().toISOString().split('T')[0],
+    fromLocation: '', toLocation: '',
     consignorName: '', fromAddress: '', fromState: '', consignorPhone: '', consignorGSTNo: '',
     consigneeName: '', toAddress: '', toState: '', consigneePhone: '', consigneeEmail: '', consigneeGSTNo: '',
     packages: '', packing: '', actualWeight: '', chargedWeight: '', declaredValue: '',
@@ -395,6 +455,10 @@ const addPodFiles = async (fileList: FileList | null) => {
     for (const key of Object.keys(empty)) {
       filled[key] = c[key] === undefined || c[key] === null ? (empty as any)[key] : String(c[key]);
     }
+    const routeSnapshot = [...(c.trackingUpdates || [])].reverse()
+      .find((update: any) => update.fromLocation || update.toLocation);
+    filled.fromLocation = String(c.fromLocation || routeSnapshot?.fromLocation || '').toUpperCase();
+    filled.toLocation = String(c.toLocation || routeSnapshot?.toLocation || '').toUpperCase();
     filled.date = c.date ? new Date(c.date).toISOString().split('T')[0] : empty.date;
     setCreateForm(filled);
     setEditingCns(c.cnsNumber);
@@ -409,11 +473,20 @@ const addPodFiles = async (fileList: FileList | null) => {
       const res = await fetch(`/api/consignments/${editingCns}`, {
         method: 'PUT',
         headers: authHeaders(),
-        body: JSON.stringify({ ...createForm, onlyFullEdit: true }),
+        body: JSON.stringify({
+          ...createForm,
+          fromLocation: createForm.fromLocation.trim().toUpperCase(),
+          toLocation: createForm.toLocation.trim().toUpperCase(),
+          onlyFullEdit: true,
+        }),
       });
       const data = await res.json();
       if (data.success) {
         setSubmitMsg('✅ Consignment updated successfully!');
+        setSelected(data.consignment);
+        setConsignments(prev => prev.map(item =>
+          item._id === data.consignment._id ? data.consignment : item
+        ));
         fetchConsignments();
         setTimeout(() => {
           setSubmitMsg('');
@@ -641,6 +714,35 @@ const addPodFiles = async (fileList: FileList | null) => {
             <input type="date" value={createForm.date}
               onChange={e => setCreateForm(p => ({ ...p, date: e.target.value }))}
               className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+          </div>
+        </div>
+
+        <div>
+          <p className="text-cyan-500 font-bold text-sm mb-3 uppercase tracking-wider">Shipment Route</p>
+          <p className={`text-xs mb-3 ${sub}`}>Enter the shipment’s source and destination locations. These are separate from sender and receiver addresses.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>SOURCE LOCATION (FROM) *</label>
+              <input
+                required
+                value={createForm.fromLocation}
+                onChange={e => setCreateForm(p => ({ ...p, fromLocation: e.target.value.toUpperCase() }))}
+                placeholder="SOURCE CITY, WAREHOUSE, OR PICKUP POINT"
+                autoCapitalize="characters"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}
+              />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>DESTINATION LOCATION (TO) *</label>
+              <input
+                required
+                value={createForm.toLocation}
+                onChange={e => setCreateForm(p => ({ ...p, toLocation: e.target.value.toUpperCase() }))}
+                placeholder="DESTINATION CITY, WAREHOUSE, OR DELIVERY POINT"
+                autoCapitalize="characters"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}
+              />
+            </div>
           </div>
         </div>
 
@@ -1188,6 +1290,31 @@ const addPodFiles = async (fileList: FileList | null) => {
         </div>
 
         <div className={`${card} border rounded-lg p-4 sm:p-5`}>
+          {selected?.currentStatus === 'Delivered' ? (
+            <div className="rounded-lg border border-green-200 bg-green-50 p-4 sm:p-5">
+              <p className="text-xs font-bold uppercase tracking-wide text-green-700">Delivery complete</p>
+              <h3 className="mt-1 text-lg font-bold text-green-900">Delivered at</h3>
+              <p className="mt-2 text-sm font-medium text-green-800">
+                {formatUpdateDateTime(deliveryUpdate?.timestamp)}
+              </p>
+              {deliveryUpdate?.location && (
+                <p className="mt-1 text-sm text-green-800">
+                  Location: {deliveryUpdate.location}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={handleDownloadReport}
+                disabled={reportDownloading}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-800 disabled:cursor-wait disabled:opacity-60"
+              >
+                <Download size={16} aria-hidden="true" />
+                {reportDownloading ? 'Preparing PDF...' : 'Download'}
+              </button>
+              {reportError && <p className="mt-2 text-sm text-red-700" role="alert">{reportError}</p>}
+            </div>
+          ) : (
+          <>
           <h3 className={`font-bold mb-4 ${text}`}>Add Tracking Update</h3>
           <form onSubmit={handleAddUpdate} className="space-y-4">
             <div>
@@ -1204,6 +1331,16 @@ const addPodFiles = async (fileList: FileList | null) => {
                 className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}>
                 {STATUSES.map(s => <option key={s}>{s}</option>)}
               </select>
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>UPDATE DATE &amp; TIME *</label>
+              <input
+                type="datetime-local"
+                required
+                value={updateForm.timestamp}
+                onChange={e => setUpdateForm(p => ({ ...p, timestamp: e.target.value }))}
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`}
+              />
             </div>
             <div>
               <label className={`block text-xs font-bold mb-1 ${sub}`}>REMARKS</label>
@@ -1224,6 +1361,8 @@ const addPodFiles = async (fileList: FileList | null) => {
               Add Update
             </button>
           </form>
+          </>
+          )}
         </div>
       </div>
 
@@ -1243,7 +1382,7 @@ const addPodFiles = async (fileList: FileList | null) => {
                   </div>
                   <span className={`text-xs whitespace-nowrap ${sub}`}>
                     {new Date(u.timestamp).toLocaleString('en-IN', {
-                      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+                      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
                     })}
                   </span>
                 </div>

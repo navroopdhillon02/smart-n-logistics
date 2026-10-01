@@ -129,6 +129,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const fromLocation = typeof body.fromLocation === 'string' ? body.fromLocation.trim() : '';
+    const toLocation = typeof body.toLocation === 'string' ? body.toLocation.trim() : '';
+    if (!fromLocation || !toLocation) {
+      return NextResponse.json(
+        { success: false, error: 'Source (From) and destination (To) locations are required' },
+        { status: 400 }
+      );
+    }
+
     const existing = await Consignment.findOne({
       cnsNumber: body.cnsNumber.trim(),
     });
@@ -143,12 +152,16 @@ export async function POST(req: NextRequest) {
     const consignment = await Consignment.create({
       ...body,
       cnsNumber: body.cnsNumber.trim(),
+      fromLocation: fromLocation.toUpperCase(),
+      toLocation: toLocation.toUpperCase(),
       createdBy: authUser.userId,
       trackingUpdates: [
         {
           location: body.fromAddress || 'Origin',
           status: 'Booked',
           remarks: 'Consignment booked successfully',
+          fromLocation: fromLocation.toUpperCase(),
+          toLocation: toLocation.toUpperCase(),
           updatedBy: authUser.userId,
           timestamp: new Date(),
         },
@@ -178,15 +191,30 @@ export async function POST(req: NextRequest) {
         remarks: 'Your consignment has been booked successfully.',
         email: bookingEmail,
         customerName: body.customerName || body.consigneeName,
+        fromLocation: body.fromLocation,
+        toLocation: body.toLocation,
         consignorName: body.consignorName,
+        consignorPhone: body.consignorPhone,
+        consignorGSTNo: body.consignorGSTNo,
         fromAddress: body.fromAddress,
         fromState: body.fromState,
         consigneeName: body.consigneeName,
+        consigneePhone: body.consigneePhone,
+        consigneeEmail: bookingEmail,
+        consigneeGSTNo: body.consigneeGSTNo,
         toAddress: body.toAddress,
         toState: body.toState,
         packages: body.packages,
+        packing: body.packing,
         actualWeight: body.actualWeight,
+        chargedWeight: body.chargedWeight,
+        declaredValue: body.declaredValue,
+        description: body.description,
         lorryNo: body.lorryNo,
+        eWayBillNo: body.eWayBillNo,
+        invoiceNo: body.invoiceNo,
+        freight: body.freight,
+        grandTotal: body.grandTotal,
         basisOfBooking: body.basisOfBooking,
         bookedDate: consignment.createdAt,
       });

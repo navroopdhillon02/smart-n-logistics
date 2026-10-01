@@ -8,6 +8,8 @@ export interface IUser extends Document {
   role: 'head' | 'employee';
   active: boolean;
   createdBy?: mongoose.Types.ObjectId | null; // which head created this employee
+  passwordResetToken?: string;
+  passwordResetExpires?: Date;
   matchPassword(candidate: string): Promise<boolean>;
 }
 
@@ -23,6 +25,8 @@ const UserSchema = new Schema<IUser>(
     },
     active: { type: Boolean, default: true },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    passwordResetToken: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );

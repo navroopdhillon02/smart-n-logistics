@@ -48,6 +48,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       return;
     }
 
+    if (pathname === '/admin/profile' && user.role !== 'employee') {
+      router.replace('/admin');
+      return;
+    }
+
     setChecked(true);
   }, [pathname, router]);
 

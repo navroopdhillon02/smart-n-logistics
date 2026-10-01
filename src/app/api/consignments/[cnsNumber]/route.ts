@@ -183,7 +183,7 @@ export async function PUT(
     // ── Full consignment edit — no tracking push, no notification ──────
     if (body.onlyFullEdit) {
       const EDITABLE_FIELDS = [
-        'cnsNumber', 'consignorName', 'fromAddress', 'fromState', 'consignorPhone',
+        'cnsNumber', 'fromLocation', 'toLocation', 'consignorName', 'fromAddress', 'fromState', 'consignorPhone',
         'consignorGSTNo', 'consigneeName', 'toAddress', 'toState', 'consigneePhone',
         'consigneeEmail', 'consigneeGSTNo', 'packages', 'packing', 'actualWeight',
         'chargedWeight', 'declaredValue', 'description', 'lorryNo', 'eWayBillNo',
@@ -193,10 +193,20 @@ export async function PUT(
       const updates: Record<string, any> = {};
       for (const key of EDITABLE_FIELDS) {
         if (body[key] !== undefined) {
-          updates[key] = typeof body[key] === 'string' ? body[key].trim() : body[key];
+          const value = typeof body[key] === 'string' ? body[key].trim() : body[key];
+          updates[key] = key === 'fromLocation' || key === 'toLocation'
+            ? String(value).toUpperCase()
+            : value;
         }
       }
       if (body.date) updates.date = new Date(body.date);
+
+      if (!updates.fromLocation || !updates.toLocation) {
+        return NextResponse.json(
+          { success: false, error: 'Source (From) and destination (To) locations are required' },
+          { status: 400 }
+        );
+      }
 
       if (!updates.consignorName || !updates.consigneeName || !updates.cnsNumber) {
         return NextResponse.json(
@@ -226,7 +236,7 @@ export async function PUT(
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
         { $set: updates },
-        { new: true }
+        { new: true, runValidators: true }
       );
 
       if (!consignment) {
@@ -241,7 +251,7 @@ export async function PUT(
 
     // ── Normal tracking update — the ONLY branch that pushes to
     //    trackingUpdates and sends the customer a notification ──────────
-    const { location, status, remarks } = body;
+    const { location, status, remarks, timestamp, fromLocation, toLocation } = body;
 
     if (!location || !status) {
       return NextResponse.json(
@@ -250,17 +260,62 @@ export async function PUT(
       );
     }
 
+    const updateTimestamp = timestamp === undefined ? new Date() : new Date(timestamp);
+    if (Number.isNaN(updateTimestamp.getTime())) {
+      return NextResponse.json(
+        { success: false, error: 'Enter a valid update date and time' },
+        { status: 400 }
+      );
+    }
+
+    const existingConsignment = await Consignment.findOne({ cnsNumber: cnsNumber.trim() })
+      .select('fromLocation toLocation trackingUpdates.fromLocation trackingUpdates.toLocation');
+    if (!existingConsignment) {
+      return NextResponse.json(
+        { success: false, error: 'CNS number not found' },
+        { status: 404 }
+      );
+    }
+
+    const routeSnapshot = [...(existingConsignment.trackingUpdates || [])]
+      .reverse()
+      .find((update) => update.fromLocation || update.toLocation);
+    const resolvedFromLocation = (
+      (typeof fromLocation === 'string' && fromLocation.trim() ? fromLocation : '') ||
+      existingConsignment.fromLocation ||
+      routeSnapshot?.fromLocation ||
+      ''
+    ).trim().toUpperCase();
+    const resolvedToLocation = (
+      (typeof toLocation === 'string' && toLocation.trim() ? toLocation : '') ||
+      existingConsignment.toLocation ||
+      routeSnapshot?.toLocation ||
+      ''
+    ).trim().toUpperCase();
+
+    if (!resolvedFromLocation || !resolvedToLocation) {
+      return NextResponse.json(
+        { success: false, error: 'Save the Source and Destination in Edit Consignment before sending a tracking update.' },
+        { status: 400 }
+      );
+    }
+    const statusFields: Record<string, string> = { currentStatus: status };
+    if (resolvedFromLocation) statusFields.fromLocation = resolvedFromLocation;
+    if (resolvedToLocation) statusFields.toLocation = resolvedToLocation;
+
     const consignment = await Consignment.findOneAndUpdate(
       { cnsNumber: cnsNumber.trim() },
       {
-        currentStatus: status,
+        $set: statusFields,
         $push: {
           trackingUpdates: {
             location,
             status,
             remarks,
+            fromLocation: resolvedFromLocation,
+            toLocation: resolvedToLocation,
             updatedBy: authUser.userId,
-            timestamp: new Date(),
+            timestamp: updateTimestamp,
           },
         },
       },
@@ -284,7 +339,11 @@ export async function PUT(
     // booking date, so every email (Booked → In Transit → Out for Delivery
     // → Delivered) shows the complete timeline with real dates.
     const c = consignment as any;
-    const notifyArgs = buildNotifyArgsFromConsignment(c, { status, location, remarks });
+    const notifyArgs = {
+      ...buildNotifyArgsFromConsignment(c, { status, location, remarks }),
+      fromLocation: resolvedFromLocation || c.fromLocation || '',
+      toLocation: resolvedToLocation || c.toLocation || '',
+    };
 
     after(async () => {
       try {

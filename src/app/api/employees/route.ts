@@ -98,9 +98,30 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Head access only' }, { status: 403 });
     }
 
-    const { employeeId, active } = await req.json();
+    const { employeeId, active, newPassword } = await req.json();
     if (!employeeId) {
       return NextResponse.json({ success: false, error: 'employeeId is required' }, { status: 400 });
+    }
+
+    if (typeof newPassword === 'string') {
+      if (newPassword.length < 8) {
+        return NextResponse.json(
+          { success: false, error: 'Temporary password must be at least 8 characters' },
+          { status: 400 }
+        );
+      }
+
+      const employee = await User.findOne({ _id: employeeId, role: 'employee' });
+      if (!employee) {
+        return NextResponse.json({ success: false, error: 'Employee not found' }, { status: 404 });
+      }
+
+      employee.password = newPassword;
+      employee.passwordResetToken = undefined;
+      employee.passwordResetExpires = undefined;
+      await employee.save();
+
+      return NextResponse.json({ success: true, message: 'Employee password reset successfully' });
     }
 
     const employee = await User.findOneAndUpdate(
@@ -116,6 +137,36 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: true, employee });
   } catch (error) {
     console.error('PATCH employee error:', error);
+    return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
+  }
+}
+
+// DELETE — permanently remove an employee account (head only)
+export async function DELETE(req: NextRequest) {
+  try {
+    await connectDB();
+    const authUser = getUserFromRequest(req);
+
+    if (!authUser) {
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+    }
+    if (!isHead(authUser)) {
+      return NextResponse.json({ success: false, error: 'Head access only' }, { status: 403 });
+    }
+
+    const { employeeId } = await req.json();
+    if (typeof employeeId !== 'string' || !employeeId.trim()) {
+      return NextResponse.json({ success: false, error: 'employeeId is required' }, { status: 400 });
+    }
+
+    const employee = await User.findOneAndDelete({ _id: employeeId, role: 'employee' });
+    if (!employee) {
+      return NextResponse.json({ success: false, error: 'Employee not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('DELETE employee error:', error);
     return NextResponse.json({ success: false, error: 'Server error' }, { status: 500 });
   }
 }

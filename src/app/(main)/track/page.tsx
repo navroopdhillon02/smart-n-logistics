@@ -275,6 +275,21 @@ function TrackPageInner() {
                 })()}
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                <div className="min-w-0 border-l-4 border-blue-500 bg-blue-50 p-4 sm:p-5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-blue-700">Source · From</p>
+                  <p className="mt-1 break-words text-base font-bold text-gray-900">
+                    {consignment.fromLocation || 'Source not provided'}
+                  </p>
+                </div>
+                <div className="min-w-0 border-l-4 border-emerald-500 bg-emerald-50 p-4 sm:p-5">
+                  <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Destination · To</p>
+                  <p className="mt-1 break-words text-base font-bold text-gray-900">
+                    {consignment.toLocation || 'Destination not provided'}
+                  </p>
+                </div>
+              </div>
+
               {/* Horizontal Step Tracker */}
               {isDelayed ? (
                 <div className="mb-8 bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
@@ -329,48 +344,6 @@ function TrackPageInner() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 font-semibold uppercase mb-1">From</p>
-                  <p className="font-bold text-gray-900">{consignment.consignorName}</p>
-                  <p className="text-sm text-gray-500">{consignment.fromAddress}</p>
-                  <p className="text-sm text-gray-500">{consignment.fromState}</p>
-                </div>
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 font-semibold uppercase mb-1">To</p>
-                  <p className="font-bold text-gray-900">{consignment.consigneeName}</p>
-                  <p className="text-sm text-gray-500">{consignment.toAddress}</p>
-                  <p className="text-sm text-gray-500">{consignment.toState}</p>
-                </div>
-              </div>
-
-              {/* Extra details */}
-              <div className="mt-4 flex flex-wrap gap-3">
-                {consignment.packages > 0 && (
-                  <div className="bg-blue-50 rounded-lg px-4 py-2 text-center">
-                    <p className="text-xs text-gray-400">Packages</p>
-                    <p className="font-bold text-gray-900">{consignment.packages}</p>
-                  </div>
-                )}
-                {consignment.actualWeight && (
-                  <div className="bg-blue-50 rounded-lg px-4 py-2 text-center">
-                    <p className="text-xs text-gray-400">Weight</p>
-                    <p className="font-bold text-gray-900">{consignment.actualWeight} kg</p>
-                  </div>
-                )}
-                {consignment.lorryNo && (
-                  <div className="bg-blue-50 rounded-lg px-4 py-2 text-center">
-                    <p className="text-xs text-gray-400">Lorry No.</p>
-                    <p className="font-bold text-gray-900">{consignment.lorryNo}</p>
-                  </div>
-                )}
-                {consignment.basisOfBooking && (
-                  <div className="bg-blue-50 rounded-lg px-4 py-2 text-center">
-                    <p className="text-xs text-gray-400">Booking</p>
-                    <p className="font-bold text-gray-900">{consignment.basisOfBooking}</p>
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* Tracking Timeline (detailed vertical history) */}
