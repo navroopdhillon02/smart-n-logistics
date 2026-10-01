@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { UserRound } from 'lucide-react';
+import { UserRound, Trash2 } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle';
 import ConsignmentsTab from '../components/ConsignmentsTab';
 import EmployeesTab from '../admin/components/EmployeesTab';
@@ -13,8 +13,11 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [quotes, setQuotes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'quotes' | 'consignments' | 'employees'>('quotes');
+  const [loading, setLoading] = useState(false);
+  const [deletingQuoteId, setDeletingQuoteId] = useState<string | null>(null);
+  const [quotePendingDelete, setQuotePendingDelete] = useState<any>(null);
+  const [deleteQuoteError, setDeleteQuoteError] = useState('');
+  const [activeTab, setActiveTab] = useState<'quotes' | 'consignments' | 'employees'>('consignments');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'reviewed' | 'responded'>('all');
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
   const [replyMessage, setReplyMessage] = useState('');
@@ -31,31 +34,55 @@ export default function AdminDashboard() {
       router.push('/admin/login');
       return;
     }
-    setUser(JSON.parse(userData));
-    fetchData();
-    const interval = setInterval(() => {
-      fetchData();
-      setLastRefresh(new Date());
-    }, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchData = async () => {
-    try {
-      const res = await fetch('/api/quotes');
-      const data = await res.json();
-      setQuotes(data.quotes || []);
-    } catch (error) {
-      console.error('Error fetching quotes:', error);
-    } finally {
-      setLoading(false);
+    const parsedUser = JSON.parse(userData);
+    setUser(parsedUser);
+    if (parsedUser.role === 'head') {
+      setLoading(true);
+      fetch('/api/quotes', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load quotes');
+          setQuotes(data.quotes || []);
+        })
+        .catch((error) => console.error('Error fetching quotes:', error))
+        .finally(() => setLoading(false));
     }
-  };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminUser');
     router.push('/admin/login');
+  };
+
+  const handleDeleteQuote = async () => {
+    if (!quotePendingDelete) return;
+    const quote = quotePendingDelete;
+    setDeletingQuoteId(quote._id);
+    setDeleteQuoteError('');
+    try {
+      const token = localStorage.getItem('adminToken');
+      const res = await fetch('/api/quotes', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ quoteId: quote._id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setDeleteQuoteError(data.error || 'Failed to delete quote request. Please try again.');
+        return;
+      }
+      setQuotes((current) => current.filter((item) => item._id !== quote._id));
+      setSelectedQuote((current: any) => current?._id === quote._id ? null : current);
+      setQuotePendingDelete(null);
+    } catch {
+      setDeleteQuoteError('Failed to delete quote request. Please try again.');
+    } finally {
+      setDeletingQuoteId(null);
+    }
   };
 
   const handleSendReply = async () => {
@@ -165,16 +192,18 @@ export default function AdminDashboard() {
           or overflowing the screen edge. */}
       <div className={`${theme === 'dark' ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setActiveTab('quotes')}
-            className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
-              activeTab === 'quotes'
-                ? `border-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`
-                : `border-transparent ${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
-            }`}
-          >
-            Quote Requests
-          </button>
+          {isHead && (
+            <button
+              onClick={() => setActiveTab('quotes')}
+              className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
+                activeTab === 'quotes'
+                  ? `border-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`
+                  : `border-transparent ${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
+              }`}
+            >
+              Quote Requests
+            </button>
+          )}
           <button
             onClick={() => setActiveTab('consignments')}
             className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
@@ -312,6 +341,20 @@ export default function AdminDashboard() {
                             }`}>
                               {quote.status.toUpperCase()}
                             </span>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setQuotePendingDelete(quote);
+                                setDeleteQuoteError('');
+                              }}
+                              disabled={deletingQuoteId === quote._id}
+                              aria-label={`Delete quote from ${quote.fullName}`}
+                              title="Delete quote request"
+                              className="inline-flex items-center justify-center rounded-md p-2 text-red-400 transition hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
+                            >
+                              <Trash2 size={16} aria-hidden="true" />
+                            </button>
                           </div>
                           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                             <span className={theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>{quote.serviceType}</span>
@@ -467,6 +510,53 @@ export default function AdminDashboard() {
         )}
 
       </div>
+
+        {quotePendingDelete && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !deletingQuoteId) {
+                setQuotePendingDelete(null);
+                setDeleteQuoteError('');
+              }
+            }}
+          >
+            <section
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-quote-title"
+              aria-describedby="delete-quote-description"
+              className={`${theme === 'dark' ? 'border-gray-700 bg-gray-800 text-white' : 'border-gray-200 bg-white text-gray-900'} w-full max-w-md rounded-xl border p-5 shadow-2xl sm:p-6`}
+            >
+              <h2 id="delete-quote-title" className="text-lg font-bold">Delete quote request?</h2>
+              <p id="delete-quote-description" className={`mt-2 text-sm leading-6 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+                This will permanently delete the quote request from <span className="font-semibold">{quotePendingDelete.fullName}</span>. This action cannot be undone.
+              </p>
+              {deleteQuoteError && <p className="mt-3 text-sm text-red-500" role="alert">{deleteQuoteError}</p>}
+              <div className="mt-6 flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={!!deletingQuoteId}
+                  onClick={() => {
+                    setQuotePendingDelete(null);
+                    setDeleteQuoteError('');
+                  }}
+                  className={`rounded-lg border px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 ${theme === 'dark' ? 'border-gray-600 text-gray-200 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!!deletingQuoteId}
+                  onClick={handleDeleteQuote}
+                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {deletingQuoteId ? 'Deleting...' : 'Delete quote'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
     </div>
   );
 }
