@@ -120,9 +120,9 @@ export async function PUT(
       return NextResponse.json({ success: true, consignment });
     }
 
-    // ── Consignee email-only edit — no tracking push, no notification ──
+    // ── Consignor email-only edit — no tracking push, no notification ──
     if (body.onlyEmailUpdate) {
-      const email = (body.consigneeEmail || '').trim();
+      const email = (body.consignorEmail || '').trim();
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return NextResponse.json(
           { success: false, error: 'Enter a valid email address' },
@@ -132,7 +132,7 @@ export async function PUT(
 
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
-        { consigneeEmail: email },
+        { $set: { consignorEmail: email }, $unset: { consigneeEmail: '' } },
         { new: true }
       );
 
@@ -185,7 +185,7 @@ export async function PUT(
       const EDITABLE_FIELDS = [
         'cnsNumber', 'fromLocation', 'toLocation', 'consignorName', 'fromAddress', 'fromState', 'consignorPhone',
         'consignorGSTNo', 'consigneeName', 'toAddress', 'toState', 'consigneePhone',
-        'consigneeEmail', 'consigneeGSTNo', 'packages', 'packing', 'actualWeight',
+        'consignorEmail', 'consigneeGSTNo', 'packages', 'packing', 'actualWeight',
         'chargedWeight', 'declaredValue', 'description', 'lorryNo', 'eWayBillNo',
         'invoiceNo', 'freight', 'grandTotal', 'basisOfBooking',
       ];
@@ -215,7 +215,7 @@ export async function PUT(
         );
       }
 
-      if (body.consigneeEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.consigneeEmail)) {
+      if (body.consignorEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.consignorEmail)) {
         return NextResponse.json(
           { success: false, error: 'Enter a valid email address' },
           { status: 400 }
@@ -235,7 +235,7 @@ export async function PUT(
 
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
-        { $set: updates },
+        { $set: updates, $unset: { consigneeEmail: '' } },
         { new: true, runValidators: true }
       );
 
@@ -359,7 +359,7 @@ export async function PUT(
                     {
                       channel: 'email',
                       status,
-                      to: c.consigneeEmail,
+                      to: c.consignorEmail || c.consigneeEmail,
                       success: notification.email.success,
                       error: notification.email.error,
                       sentAt: new Date(),
@@ -395,10 +395,9 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
     }
 
-    // Optional: only let the head delete. Uncomment if your token includes `role`.
-    // if ((authUser as any).role !== 'head') {
-    //   return NextResponse.json({ success: false, error: 'Only head can delete' }, { status: 403 });
-    // }
+    if (authUser.role !== 'head') {
+      return NextResponse.json({ success: false, error: 'Only admin can delete consignments' }, { status: 403 });
+    }
 
     const { cnsNumber } = await params;
     const deleted = await Consignment.findOneAndDelete({ cnsNumber: cnsNumber.trim() });
