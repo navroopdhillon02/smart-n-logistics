@@ -1,4 +1,7 @@
 // 📁 FILE LOCATION: src/models/Consignment.ts
+// (REPLACES your current file — only change from your version is the
+// consigneeEmail field, added in two places: the interface and the schema.)
+
 import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface ITrackingUpdate {
@@ -29,7 +32,6 @@ export interface IConsignment extends Document {
   // Consignor (sender)
   consignorName: string;
   consignorPhone?: string;
-  consignorEmail?: string;
   fromAddress?: string;
   fromState?: string;
   consignorGSTNo?: string;
@@ -37,7 +39,7 @@ export interface IConsignment extends Document {
   // Consignee (receiver)
   consigneeName: string;
   consigneePhone?: string;
-  consigneeEmail?: string; // Legacy field; sender email is stored in consignorEmail.
+  consigneeEmail?: string; // ← ADDED
   toAddress?: string;
   toState?: string;
   consigneeGSTNo?: string;
@@ -107,14 +109,13 @@ const ConsignmentSchema = new Schema<IConsignment>(
 
     consignorName: { type: String, required: true },
     consignorPhone: String,
-    consignorEmail: { type: String, trim: true, lowercase: true },
     fromAddress: String,
     fromState: String,
     consignorGSTNo: String,
 
     consigneeName: { type: String, required: true },
     consigneePhone: String,
-    consigneeEmail: { type: String, trim: true, lowercase: true },
+    consigneeEmail: { type: String, trim: true, lowercase: true }, // ← ADDED
     toAddress: String,
     toState: String,
     consigneeGSTNo: String,

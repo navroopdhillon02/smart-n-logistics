@@ -58,12 +58,12 @@ export interface NotifyArgs {
   toLocation?: string;
   consignorName?: string;
   consignorPhone?: string;
-  consignorEmail?: string;
   consignorGSTNo?: string;
   fromAddress?: string;
   fromState?: string;
   consigneeName?: string;
   consigneePhone?: string;
+  consigneeEmail?: string;
   consigneeGSTNo?: string;
   toAddress?: string;
   toState?: string;
@@ -383,7 +383,7 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
     ${stepTrackerHtml(args)}
 
     <p style="color:#374151; line-height:1.6; margin:20px 0 4px 0;">
-      Hi Sir,
+      Hi <strong>${args.customerName || 'there'}</strong>,
     </p>
     <p style="color:#374151; line-height:1.6; margin:8px 0 16px 0;">
       Your consignment status is <strong>${args.status}</strong>${args.location ? ` at ${args.location}` : ''}.${args.remarks ? ` ${args.remarks}` : ''}
@@ -410,7 +410,6 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
           <p style="margin:0; color:#111827; font-size:13px; font-weight:bold;">${args.consignorName || '—'}</p>
           <p class="email-wrap-text" style="margin:4px 0 0 0; color:#4b5563; font-size:11px; line-height:1.45;">${args.fromAddress || ''}${args.fromState ? `<br/>${args.fromState}` : ''}</p>
           ${args.consignorPhone ? `<p style="margin:4px 0 0 0; color:#4b5563; font-size:11px;">Phone: ${args.consignorPhone}</p>` : ''}
-          ${args.consignorEmail ? `<p class="email-wrap-text" style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">Email: ${args.consignorEmail}</p>` : ''}
           ${args.consignorGSTNo ? `<p style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">GST: ${args.consignorGSTNo}</p>` : ''}
         </td>
         <td class="email-address-cell" width="50%" valign="top" style="padding:12px; border-left:1px solid #e5e7eb;">
@@ -418,6 +417,7 @@ function buildEmailHtml(args: NotifyArgs, trackingUrl: string) {
           <p style="margin:0; color:#111827; font-size:13px; font-weight:bold;">${args.consigneeName || '—'}</p>
           <p class="email-wrap-text" style="margin:4px 0 0 0; color:#4b5563; font-size:11px; line-height:1.45;">${args.toAddress || ''}${args.toState ? `<br/>${args.toState}` : ''}</p>
           ${args.consigneePhone ? `<p style="margin:4px 0 0 0; color:#4b5563; font-size:11px;">Phone: ${args.consigneePhone}</p>` : ''}
+          ${args.consigneeEmail ? `<p class="email-wrap-text" style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">Email: ${args.consigneeEmail}</p>` : ''}
           ${args.consigneeGSTNo ? `<p style="margin:3px 0 0 0; color:#4b5563; font-size:11px;">GST: ${args.consigneeGSTNo}</p>` : ''}
         </td>
       </tr>
@@ -487,19 +487,19 @@ export function buildNotifyArgsFromConsignment(
     status: override.status,
     location: override.location,
     remarks: override.remarks,
-    email: c.consignorEmail || c.consigneeEmail || undefined,
+    email: c.consigneeEmail || undefined,
     phone: c.consigneePhone || undefined,
     customerName: c.consigneeName,
     fromLocation: c.fromLocation || latestRouteSnapshot?.fromLocation,
     toLocation: c.toLocation || latestRouteSnapshot?.toLocation,
     consignorName: c.consignorName,
     consignorPhone: c.consignorPhone,
-    consignorEmail: c.consignorEmail || c.consigneeEmail,
     consignorGSTNo: c.consignorGSTNo,
     fromAddress: c.fromAddress,
     fromState: c.fromState,
     consigneeName: c.consigneeName,
     consigneePhone: c.consigneePhone,
+    consigneeEmail: c.consigneeEmail,
     consigneeGSTNo: c.consigneeGSTNo,
     toAddress: c.toAddress,
     toState: c.toState,
@@ -537,9 +537,9 @@ export async function notifyConsignmentUpdate(args: NotifyArgs): Promise<NotifyR
     try {
       await sendEmail({
         to: args.email,
-        subject: `MIS Report (Tracking)-consignment - ${args.cnsNumber}`,
+        subject: `Consignment ${args.cnsNumber} — ${args.status}`,
         html: buildEmailHtml(args, trackingUrl),
-        text: `Hi Sir,\n\nYour consignment ${args.cnsNumber} is now "${args.status}". Track: ${trackingUrl}`,
+        text: `Your consignment ${args.cnsNumber} is now "${args.status}". Track: ${trackingUrl}`,
       });
       result.email.success = true;
     } catch (err: any) {

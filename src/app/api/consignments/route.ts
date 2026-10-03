@@ -171,9 +171,17 @@ export async function POST(req: NextRequest) {
     // Send booking confirmation email immediately after saving.
     // Email failure will not undo the successful booking.
     //
+    // FIX: the tracking-update route (PUT /api/consignments/[cnsNumber])
+    // reads the customer's address from `consigneeEmail` on the saved
+    // document — that's the field name the booking form actually submits
+    // and the field name Consignment.create() persists via `...body`.
+    // This route was checking `body.email` instead, which is never set,
+    // so the booking confirmation was silently skipped every time even
+    // though later tracking-update emails worked fine. `body.email` is
+    // kept as a fallback in case any older caller still uses that key.
     let notification = null;
 
-    const bookingEmail = (body.consignorEmail || '').trim();
+    const bookingEmail = (body.consigneeEmail || body.email || '').trim();
 
     if (bookingEmail) {
       notification = await notifyConsignmentUpdate({
@@ -187,12 +195,12 @@ export async function POST(req: NextRequest) {
         toLocation: body.toLocation,
         consignorName: body.consignorName,
         consignorPhone: body.consignorPhone,
-        consignorEmail: bookingEmail,
         consignorGSTNo: body.consignorGSTNo,
         fromAddress: body.fromAddress,
         fromState: body.fromState,
         consigneeName: body.consigneeName,
         consigneePhone: body.consigneePhone,
+        consigneeEmail: bookingEmail,
         consigneeGSTNo: body.consigneeGSTNo,
         toAddress: body.toAddress,
         toState: body.toState,

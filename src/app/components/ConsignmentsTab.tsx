@@ -116,12 +116,12 @@ const [deleteError, setDeleteError] = useState('');
     fromAddress: '',
     fromState: '',
     consignorPhone: '',
-    consignorEmail: '',
     consignorGSTNo: '',
     consigneeName: '',
     toAddress: '',
     toState: '',
     consigneePhone: '',
+    consigneeEmail: '',
     consigneeGSTNo: '',
     packages: '',
     packing: '',
@@ -170,7 +170,7 @@ const [deleteError, setDeleteError] = useState('');
     setEditingLorry(false);
     setLorryMsg('');
 
-    setEmailValue(selected?.consignorEmail || selected?.consigneeEmail || '');
+    setEmailValue(selected?.consigneeEmail || '');
     setEditingEmail(false);
     setEmailMsg('');
   }, [selected?._id]);
@@ -414,7 +414,7 @@ const addPodFiles = async (fileList: FileList | null) => {
       const res = await fetch(`/api/consignments/${selected.cnsNumber}`, {
         method: 'PUT',
         headers: authHeaders(),
-        body: JSON.stringify({ onlyEmailUpdate: true, consignorEmail: trimmed }),
+        body: JSON.stringify({ onlyEmailUpdate: true, consigneeEmail: trimmed }),
       });
       const data = await res.json();
       if (data.success) {
@@ -437,8 +437,8 @@ const addPodFiles = async (fileList: FileList | null) => {
     cnsNumber: '',
     date: new Date().toISOString().split('T')[0],
     fromLocation: '', toLocation: '',
-    consignorName: '', fromAddress: '', fromState: '', consignorPhone: '', consignorEmail: '', consignorGSTNo: '',
-    consigneeName: '', toAddress: '', toState: '', consigneePhone: '', consigneeGSTNo: '',
+    consignorName: '', fromAddress: '', fromState: '', consignorPhone: '', consignorGSTNo: '',
+    consigneeName: '', toAddress: '', toState: '', consigneePhone: '', consigneeEmail: '', consigneeGSTNo: '',
     packages: '', packing: '', actualWeight: '', chargedWeight: '', declaredValue: '',
     description: '', lorryNo: '', eWayBillNo: '', invoiceNo: '', freight: '', grandTotal: '',
     basisOfBooking: 'To Pay', typeOfLoad: 'Part Load',
@@ -455,7 +455,6 @@ const addPodFiles = async (fileList: FileList | null) => {
     for (const key of Object.keys(empty)) {
       filled[key] = c[key] === undefined || c[key] === null ? (empty as any)[key] : String(c[key]);
     }
-    filled.consignorEmail = String(c.consignorEmail || c.consigneeEmail || '');
     const routeSnapshot = [...(c.trackingUpdates || [])].reverse()
       .find((update: any) => update.fromLocation || update.toLocation);
     filled.fromLocation = String(c.fromLocation || routeSnapshot?.fromLocation || '').toUpperCase();
@@ -539,7 +538,7 @@ const addPodFiles = async (fileList: FileList | null) => {
 
   if (view === 'list') return (
     <div>
-            {isHead && deleteTarget && (
+            {deleteTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={() => !deleting && setDeleteTarget(null)}
@@ -672,15 +671,13 @@ const addPodFiles = async (fileList: FileList | null) => {
                           >
                             <Pencil size={14} />
                           </button>
-                          {isHead && (
-                            <button
-                              onClick={() => handleDelete(c)}
-                              title="Delete consignment"
-                              className="p-1.5 rounded border border-red-500/40 text-red-500 hover:bg-red-500/10 transition"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          )}
+                          <button
+                            onClick={() => handleDelete(c)}
+                            title="Delete consignment"
+                            className="p-1.5 rounded border border-red-500/40 text-red-500 hover:bg-red-500/10 transition"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -767,13 +764,6 @@ const addPodFiles = async (fileList: FileList | null) => {
                 className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
             </div>
             <div>
-              <label className={`block text-xs font-bold mb-1 ${sub}`}>EMAIL (for tracking update notifications)</label>
-              <input type="email" value={createForm.consignorEmail}
-                onChange={e => setCreateForm(p => ({ ...p, consignorEmail: e.target.value }))}
-                placeholder="sender@example.com"
-                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
-            </div>
-            <div>
               <label className={`block text-xs font-bold mb-1 ${sub}`}>ADDRESS</label>
               <input value={createForm.fromAddress}
                 onChange={e => setCreateForm(p => ({ ...p, fromAddress: e.target.value }))}
@@ -811,6 +801,13 @@ const addPodFiles = async (fileList: FileList | null) => {
               <input value={createForm.consigneePhone}
                 onChange={e => setCreateForm(p => ({ ...p, consigneePhone: e.target.value }))}
                 placeholder="+91 XXXXX XXXXX"
+                className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
+            </div>
+            <div>
+              <label className={`block text-xs font-bold mb-1 ${sub}`}>EMAIL (for tracking update notifications)</label>
+              <input type="email" value={createForm.consigneeEmail}
+                onChange={e => setCreateForm(p => ({ ...p, consigneeEmail: e.target.value }))}
+                placeholder="customer@example.com"
                 className={`w-full px-3 py-2 rounded-lg border text-sm ${input}`} />
             </div>
             <div>
@@ -1087,19 +1084,19 @@ const addPodFiles = async (fileList: FileList | null) => {
 
             <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg ${dark ? 'bg-gray-700' : 'bg-gray-50'}`}>
               <div className="flex-1 min-w-0">
-                <p className={`text-xs ${sub} mb-1`}>Consignor Email (for update notifications)</p>
+                <p className={`text-xs ${sub} mb-1`}>Consignee Email (for update notifications)</p>
                 {editingEmail ? (
                   <input
                     autoFocus
                     type="email"
                     value={emailValue}
                     onChange={e => setEmailValue(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleSaveEmail(); if (e.key === 'Escape') { setEditingEmail(false); setEmailValue(selected?.consignorEmail || selected?.consigneeEmail || ''); } }}
-                    placeholder="sender@example.com"
+                    onKeyDown={e => { if (e.key === 'Enter') handleSaveEmail(); if (e.key === 'Escape') { setEditingEmail(false); setEmailValue(selected?.consigneeEmail || ''); } }}
+                    placeholder="customer@example.com"
                     className={`w-full px-2 py-1.5 rounded border text-sm font-semibold ${input}`}
                   />
                 ) : (
-                  <p className={`font-semibold break-words ${text}`}>{selected?.consignorEmail || selected?.consigneeEmail || 'Not set'}</p>
+                  <p className={`font-semibold break-words ${text}`}>{selected?.consigneeEmail || 'Not set'}</p>
                 )}
               </div>
 
@@ -1115,7 +1112,7 @@ const addPodFiles = async (fileList: FileList | null) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setEditingEmail(false); setEmailValue(selected?.consignorEmail || selected?.consigneeEmail || ''); setEmailMsg(''); }}
+                    onClick={() => { setEditingEmail(false); setEmailValue(selected?.consigneeEmail || ''); setEmailMsg(''); }}
                     className={`text-xs font-semibold px-3 py-1.5 rounded border transition ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-600'}`}
                   >
                     Cancel

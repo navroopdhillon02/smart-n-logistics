@@ -81,12 +81,12 @@ export async function GET(
     addField(pdf, 'To', consignment.toLocation || consignment.toAddress);
     addField(pdf, 'Consignor / Sender', consignment.consignorName);
     addField(pdf, 'Consignor Phone', consignment.consignorPhone);
-    addField(pdf, 'Consignor Email', consignment.consignorEmail || consignment.consigneeEmail);
     addField(pdf, 'From Address', consignment.fromAddress);
     addField(pdf, 'From State', consignment.fromState);
     addField(pdf, 'Consignor GST No.', consignment.consignorGSTNo);
     addField(pdf, 'Consignee / Receiver', consignment.consigneeName);
     addField(pdf, 'Consignee Phone', consignment.consigneePhone);
+    addField(pdf, 'Communication Email', consignment.consigneeEmail);
     addField(pdf, 'To Address', consignment.toAddress);
     addField(pdf, 'To State', consignment.toState);
     addField(pdf, 'Consignee GST No.', consignment.consigneeGSTNo);
