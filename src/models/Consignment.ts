@@ -20,6 +20,13 @@ export interface INotificationLog {
   sentAt: Date;
 }
 
+export interface IConsignmentActivity {
+  actorId: mongoose.Types.ObjectId | string;
+  action: string;
+  timestamp: Date;
+  referenceId?: string;
+}
+
 export interface IConsignment extends Document {
   cnsNumber: string;
   date: Date;
@@ -59,6 +66,7 @@ export interface IConsignment extends Document {
   currentStatus: string;
   trackingUpdates: ITrackingUpdate[];
   notificationLog: INotificationLog[];
+  activityLog: IConsignmentActivity[];
 
   // Proof of delivery
   podImages?: string[];
@@ -94,6 +102,16 @@ const NotificationLogSchema = new Schema<INotificationLog>(
     success: { type: Boolean, required: true },
     error: String,
     sentAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const ConsignmentActivitySchema = new Schema<IConsignmentActivity>(
+  {
+    actorId: { type: Schema.Types.Mixed, required: true },
+    action: { type: String, required: true },
+    timestamp: { type: Date, default: Date.now },
+    referenceId: String,
   },
   { _id: false }
 );
@@ -135,6 +153,7 @@ const ConsignmentSchema = new Schema<IConsignment>(
     currentStatus: { type: String, default: 'Booked' },
     trackingUpdates: { type: [TrackingUpdateSchema], default: [] },
     notificationLog: { type: [NotificationLogSchema], default: [] },
+    activityLog: { type: [ConsignmentActivitySchema], default: [] },
 
     podImages: { type: [String], default: [] },
     podImage: { type: String, default: '' },

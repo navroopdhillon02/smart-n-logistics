@@ -106,7 +106,10 @@ export async function PUT(
 
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
-        { lorryNo: body.lorryNo.trim() },
+        {
+          $set: { lorryNo: body.lorryNo.trim() },
+          $push: { activityLog: { actorId: authUser.userId, action: 'lorry_updated', timestamp: new Date() } },
+        },
         { new: true }
       );
 
@@ -132,7 +135,11 @@ export async function PUT(
 
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
-        { $set: { consignorEmail: email }, $unset: { consigneeEmail: '' } },
+        {
+          $set: { consignorEmail: email },
+          $unset: { consigneeEmail: '' },
+          $push: { activityLog: { actorId: authUser.userId, action: 'sender_email_updated', timestamp: new Date() } },
+        },
         { new: true }
       );
 
@@ -164,15 +171,19 @@ export async function PUT(
       }
 
       const podImages: string[] = Array.isArray(body.podImages) ? body.podImages : [];
+      const podTimestamp = new Date();
 
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
         {
-          podImages,
-          podImage: podImages[0] || '',
-          podRemarks: body.podRemarks || '',
-          podUploadedAt: new Date(),
-          podUploadedBy: authUser.userId,
+          $set: {
+            podImages,
+            podImage: podImages[0] || '',
+            podRemarks: body.podRemarks || '',
+            podUploadedAt: podTimestamp,
+            podUploadedBy: authUser.userId,
+          },
+          $push: { activityLog: { actorId: authUser.userId, action: 'pod_updated', timestamp: podTimestamp } },
         },
         { new: true }
       );
@@ -235,7 +246,11 @@ export async function PUT(
 
       const consignment = await Consignment.findOneAndUpdate(
         { cnsNumber: cnsNumber.trim() },
-        { $set: updates, $unset: { consigneeEmail: '' } },
+        {
+          $set: updates,
+          $unset: { consigneeEmail: '' },
+          $push: { activityLog: { actorId: authUser.userId, action: 'consignment_edited', timestamp: new Date() } },
+        },
         { new: true, runValidators: true }
       );
 
@@ -303,12 +318,15 @@ export async function PUT(
     if (resolvedFromLocation) statusFields.fromLocation = resolvedFromLocation;
     if (resolvedToLocation) statusFields.toLocation = resolvedToLocation;
 
+    const trackingUpdateId = new mongoose.Types.ObjectId();
+    const activityTimestamp = new Date();
     const consignment = await Consignment.findOneAndUpdate(
       { cnsNumber: cnsNumber.trim() },
       {
         $set: statusFields,
         $push: {
           trackingUpdates: {
+            _id: trackingUpdateId,
             location,
             status,
             remarks,
@@ -316,6 +334,12 @@ export async function PUT(
             toLocation: resolvedToLocation,
             updatedBy: authUser.userId,
             timestamp: updateTimestamp,
+          },
+          activityLog: {
+            actorId: authUser.userId,
+            action: 'tracking_updated',
+            timestamp: activityTimestamp,
+            referenceId: String(trackingUpdateId),
           },
         },
       },

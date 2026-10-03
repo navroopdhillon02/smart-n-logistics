@@ -155,6 +155,7 @@ export async function POST(req: NextRequest) {
       fromLocation: fromLocation.toUpperCase(),
       toLocation: toLocation.toUpperCase(),
       createdBy: authUser.userId,
+      activityLog: [],
       trackingUpdates: [
         {
           location: body.fromAddress || 'Origin',

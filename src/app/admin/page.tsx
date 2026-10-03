@@ -8,6 +8,7 @@ import { UserRound, Trash2 } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle';
 import ConsignmentsTab from '../components/ConsignmentsTab';
 import EmployeesTab from '../admin/components/EmployeesTab';
+import EmployeeActivityTab from '../admin/components/EmployeeActivityTab';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function AdminDashboard() {
   const [deletingQuoteId, setDeletingQuoteId] = useState<string | null>(null);
   const [quotePendingDelete, setQuotePendingDelete] = useState<any>(null);
   const [deleteQuoteError, setDeleteQuoteError] = useState('');
-  const [activeTab, setActiveTab] = useState<'quotes' | 'consignments' | 'employees'>('consignments');
+  const [activeTab, setActiveTab] = useState<'quotes' | 'consignments' | 'employees' | 'activity'>('consignments');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'reviewed' | 'responded'>('all');
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
   const [replyMessage, setReplyMessage] = useState('');
@@ -226,6 +227,18 @@ export default function AdminDashboard() {
               }`}
             >
               Employees
+            </button>
+          )}
+          {isHead && (
+            <button
+              onClick={() => setActiveTab('activity')}
+              className={`px-4 sm:px-6 py-3 sm:py-4 font-semibold text-sm whitespace-nowrap transition border-b-2 flex-shrink-0 ${
+                activeTab === 'activity'
+                  ? `border-blue-500 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`
+                  : `border-transparent ${theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`
+              }`}
+            >
+              Security
             </button>
           )}
         </div>
@@ -507,6 +520,10 @@ export default function AdminDashboard() {
         ══════════════════════════════════════ */}
         {activeTab === 'employees' && isHead && (
           <EmployeesTab />
+        )}
+
+        {activeTab === 'activity' && isHead && (
+          <EmployeeActivityTab theme={theme} />
         )}
 
       </div>
