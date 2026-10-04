@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import AnimatedSection from '../components/AnimatedSection';
+import RotatingWord from '../components/RotatingWord';
 import ServicesShowcase from '../components/ServicesShowcase';
 import DigitReelStat from '../components/Digitreelstat';
 import { useState } from 'react';
@@ -112,6 +113,8 @@ const whyChooseUs = [
   { title: 'Competitive & Transparent Pricing', desc: 'Efficient logistics solutions without compromising reliability.', isNew: false },
 ];
 
+const heroWords = ['ODC Cargo', 'Full Truckloads', 'Container Freight', 'Project Cargo'];
+
 export default function Home() {
   const router = useRouter();
   const [cns, setCns] = useState('');
@@ -157,9 +160,12 @@ export default function Home() {
             </AnimatedSection>
             
             <AnimatedSection delay={200} direction="none">
-              <p className="text-2xl sm:text-3xl font-bold mb-5 sm:mb-6 leading-tight tracking-tight text-amber-400">
-                Reliable Logistics &amp; Transport Solutions Across India
-              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold mb-5 sm:mb-6 leading-tight tracking-tight">
+                Moving{' '}
+                <RotatingWord words={heroWords} className="text-amber-400" />
+                <br />
+                forward.
+              </h2>
             </AnimatedSection>
 
             {/* Paragraph */}
