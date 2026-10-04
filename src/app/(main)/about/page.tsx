@@ -81,10 +81,12 @@ export default function AboutPage() {
               <span className="inline-block text-xs font-bold uppercase tracking-[0.25em] text-amber-400 mb-4">
                 Who We Are
               </span>
-              <h1 className="text-5xl md:text-7xl font-extrabold mb-5">About Us</h1>
+              <h1 className="text-5xl md:text-7xl font-extrabold mb-5">
+                About Smart N Logistics Service
+              </h1>
               <p className="text-lg md:text-xl text-slate-300 leading-relaxed">
-                Building the backbone of India&apos;s commerce through reliable, efficient,
-                and professional logistics solutions since 2020.
+                A Pune-based logistics and transport company serving businesses across
+                India with reliable freight and specialized cargo solutions since 2020.
               </p>
             </AnimatedSection>
           </div>
@@ -101,8 +103,8 @@ export default function AboutPage() {
               </span>
               <h2 className="text-4xl font-bold text-slate-900 mb-6">Our Story</h2>
               <p className="text-xl text-slate-600 mb-4 leading-relaxed">
-                Established in 2020, Smart N Logistics Service has rapidly grown into a
-                trusted logistics partner for industries across India. Built on a strong
+                Established in 2020, Pune-based Smart N Logistics Service has grown into a
+                logistics partner for industries across India. Built on a strong
                 foundation of professionalism, safety, and customer satisfaction, we
                 provide customized logistics solutions for businesses of all sizes.
               </p>

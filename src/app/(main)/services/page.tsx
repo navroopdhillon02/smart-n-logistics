@@ -204,9 +204,12 @@ export default function ServicesPage() {
             <span className="inline-block text-xs font-bold uppercase tracking-[0.25em] text-amber-400 mb-4">
               What We Offer
             </span>
-            <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-4">Our Services</h1>
+            <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-4">
+              Logistics &amp; Transportation Services
+            </h1>
             <p className="text-lg text-slate-300 max-w-2xl mx-auto">
-              We offer a complete suite of logistics services designed to move your business forward. Efficiency, reliability, and scale are at the core of what we do.
+              Smart N Logistics Service is based in Pune and provides freight,
+              specialized cargo, and pan-India transportation solutions.
             </p>
           </AnimatedSection>
         </div>

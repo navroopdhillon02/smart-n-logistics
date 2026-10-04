@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About Our India-Wide Logistics Network",
+  title: {
+    absolute: "Smart N Logistics Service | About Our Pune Logistics Company",
+  },
   description:
-    "Learn about Smart N Logistics Service and our India-wide transportation network, specialized heavy cargo fleet, and technology-enabled shipment visibility.",
+    "Learn about Pune-based Smart N Logistics Service, our India-wide transportation network, specialized heavy cargo fleet, and technology-enabled shipment visibility.",
   alternates: {
     canonical: "/about",
   },

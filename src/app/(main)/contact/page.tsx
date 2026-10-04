@@ -112,9 +112,12 @@ export default function ContactPage() {
             <span className="inline-block text-xs font-bold uppercase tracking-[0.25em] text-amber-400 mb-4">
               Get In Touch
             </span>
-            <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-4">Contact Us</h1>
+            <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-4">
+              Contact Smart N Logistics Service
+            </h1>
             <p className="text-lg text-slate-300 max-w-2xl mx-auto">
-              Get in touch for quotes, partnerships, or any logistics inquiries. We are here to help you move forward.
+              Contact our Pune-based logistics team for freight quotes, partnerships,
+              and transportation inquiries across India.
             </p>
           </AnimatedSection>
         </div>

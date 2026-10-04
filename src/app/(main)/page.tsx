@@ -165,10 +165,9 @@ export default function Home() {
             {/* Paragraph */}
             <AnimatedSection delay={400} direction="none">
               <p className="text-sm min-[380px]:text-base sm:text-lg md:text-xl text-gray-200 mb-6 sm:mb-10 leading-relaxed max-w-xl">
-                From specialized ODC transportation and project cargo to full truckload
-                and part-load services, Smart N Logistics delivers reliable
-                transportation solutions with real-time online shipment tracking
-                across India.
+                Based in Pune, Smart N Logistics Service provides ODC transportation,
+                project cargo, full truckload, part-load, and container transportation
+                with online shipment tracking for businesses across India.
               </p>
             </AnimatedSection>
 
@@ -289,7 +288,8 @@ export default function Home() {
 
               <p className="text-slate-600 text-lg">
                 From specialized transportation to nationwide freight movement,
-                Smart N Logistics delivers dependable and efficient logistics solutions.
+                Smart N Logistics Service delivers dependable logistics and transportation
+                solutions from Pune to destinations across India.
               </p>
 
             </div>
@@ -525,7 +525,7 @@ export default function Home() {
                   {/* Email */}
 
                   <a
-                    href="mailto:info@smartnlogistics.com"
+                    href="mailto:info@smartnlogisticsservice.com"
                     className="flex items-center gap-4 text-white group"
                   >
 
