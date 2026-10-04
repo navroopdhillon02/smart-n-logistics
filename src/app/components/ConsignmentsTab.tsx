@@ -614,8 +614,8 @@ const addPodFiles = async (fileList: FileList | null) => {
               <thead>
                 <tr className={dark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">CNS No.</th>
-                  <th className="px-4 py-3 text-left text-lg sm:text-xl font-bold whitespace-nowrap">From</th>
-                  <th className="px-4 py-3 text-left text-lg sm:text-xl font-bold whitespace-nowrap">To</th>
+                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">From</th>
+                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">To</th>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Status</th>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Date</th>
                   {isHead && <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Booked By</th>}
@@ -625,11 +625,21 @@ const addPodFiles = async (fileList: FileList | null) => {
               <tbody className={`divide-y ${dark ? 'divide-gray-700' : 'divide-gray-200'}`}>
                 {filtered.map(c => {
                   const hasPod = podImagesOf(c).length > 0 || !!c.podRemarks;
+                  const routeSnapshot = [...(c.trackingUpdates || [])].reverse()
+                    .find((update: any) => update.fromLocation || update.toLocation);
+                  const fromLocation = c.fromLocation || routeSnapshot?.fromLocation;
+                  const toLocation = c.toLocation || routeSnapshot?.toLocation;
                   return (
                     <tr key={c._id} className={dark ? 'hover:bg-gray-700/50' : 'hover:bg-gray-50'}>
                       <td className={`px-4 py-3 font-bold whitespace-nowrap ${text}`}>{c.cnsNumber}</td>
-                      <td className={`px-4 py-3 ${sub}`}>{c.consignorName}<br/><span className="text-xs">{c.fromState}</span></td>
-                      <td className={`px-4 py-3 ${sub}`}>{c.consigneeName}<br/><span className="text-xs">{c.toState}</span></td>
+                      <td className="px-4 py-3">
+                        <div className={`text-base sm:text-lg font-semibold ${text}`}>{fromLocation || '—'}</div>
+                        <div className={`mt-1 ${sub}`}>{c.consignorName}<br/><span className="text-xs">{c.fromState}</span></div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className={`text-base sm:text-lg font-semibold ${text}`}>{toLocation || '—'}</div>
+                        <div className={`mt-1 ${sub}`}>{c.consigneeName}<br/><span className="text-xs">{c.toState}</span></div>
+                      </td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-1 rounded text-xs font-semibold whitespace-nowrap ${STATUS_COLORS[c.currentStatus] || ''}`}>
                           {c.currentStatus}
