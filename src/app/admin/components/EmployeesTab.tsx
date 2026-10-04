@@ -11,7 +11,15 @@ type Employee = {
   createdAt: string;
 };
 
-export default function EmployeesTab() {
+export default function EmployeesTab({ theme }: { theme: 'light' | 'dark' }) {
+  const dark = theme === 'dark';
+  const panel = dark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200';
+  const heading = dark ? 'text-white' : 'text-gray-900';
+  const muted = dark ? 'text-gray-400' : 'text-gray-600';
+  const field = dark
+    ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:ring-gray-400'
+    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:ring-amber-500';
+  const tableBorder = dark ? 'border-gray-800' : 'border-gray-200';
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -153,9 +161,9 @@ export default function EmployeesTab() {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Create employee */}
-      <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 sm:p-6">
-        <h3 className="text-white font-bold text-base sm:text-lg mb-4">Add Employee</h3>
-        {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
+      <div className={`${panel} border rounded-xl p-4 sm:p-6`}>
+        <h3 className={`${heading} font-bold text-base sm:text-lg mb-4`}>Add Employee</h3>
+        {error && <p className={`${dark ? 'text-red-400' : 'text-red-600'} text-sm mb-4`}>{error}</p>}
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <input
             type="text"
@@ -163,7 +171,7 @@ export default function EmployeesTab() {
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
-            className="px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-gray-400 text-sm sm:text-base"
+            className={`px-4 py-3 border rounded-lg outline-none focus:ring-2 text-sm sm:text-base ${field}`}
           />
           <input
             type="email"
@@ -171,7 +179,7 @@ export default function EmployeesTab() {
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
-            className="px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-gray-400 text-sm sm:text-base"
+            className={`px-4 py-3 border rounded-lg outline-none focus:ring-2 text-sm sm:text-base ${field}`}
           />
           <div className="relative">
             <input
@@ -180,13 +188,13 @@ export default function EmployeesTab() {
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               required
-              className="w-full px-4 py-3 pr-16 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-gray-400 text-sm sm:text-base"
+              className={`w-full px-4 py-3 pr-16 border rounded-lg outline-none focus:ring-2 text-sm sm:text-base ${field}`}
             />
             <button
               type="button"
               onClick={() => setShowTemporaryPassword((visible) => !visible)}
               aria-label={showTemporaryPassword ? 'Hide temporary password' : 'Show temporary password'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-300 hover:text-white"
+              className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold ${dark ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}
             >
               {showTemporaryPassword ? 'Hide' : 'Show'}
             </button>
@@ -203,17 +211,17 @@ export default function EmployeesTab() {
 
       {/* Employee list — mobile fix: horizontally scrollable table so
           columns don't get crushed on narrow screens */}
-      <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-        <h3 className="text-white font-bold text-base sm:text-lg p-4 sm:p-6 pb-0">Employees</h3>
+      <div className={`${panel} border rounded-xl overflow-hidden`}>
+        <h3 className={`${heading} font-bold text-base sm:text-lg p-4 sm:p-6 pb-0`}>Employees</h3>
         {loading ? (
-          <p className="text-gray-500 p-4 sm:p-6">Loading...</p>
+          <p className={`${muted} p-4 sm:p-6`}>Loading...</p>
         ) : employees.length === 0 ? (
-          <p className="text-gray-500 p-4 sm:p-6">No employees yet.</p>
+          <p className={`${muted} p-4 sm:p-6`}>No employees yet.</p>
         ) : (
           <div className="overflow-x-auto mt-4">
             <table className="w-full text-left min-w-[640px]">
               <thead>
-                <tr className="text-gray-400 text-xs uppercase border-t border-gray-800">
+                <tr className={`${muted} text-xs uppercase border-t ${tableBorder}`}>
                   <th className="px-4 sm:px-6 py-3 whitespace-nowrap">Name</th>
                   <th className="px-4 sm:px-6 py-3 whitespace-nowrap">Email</th>
                   <th className="px-4 sm:px-6 py-3 whitespace-nowrap">Status</th>
@@ -223,13 +231,15 @@ export default function EmployeesTab() {
               <tbody>
                 {employees.map((emp) => (
                   <Fragment key={emp._id}>
-                  <tr className="border-t border-gray-800">
-                    <td className="px-4 sm:px-6 py-4 text-white font-medium whitespace-nowrap">{emp.name}</td>
-                    <td className="px-4 sm:px-6 py-4 text-gray-400 whitespace-nowrap">{emp.email}</td>
+                  <tr className={`border-t ${tableBorder}`}>
+                    <td className={`px-4 sm:px-6 py-4 ${heading} font-medium whitespace-nowrap`}>{emp.name}</td>
+                    <td className={`px-4 sm:px-6 py-4 ${muted} whitespace-nowrap`}>{emp.email}</td>
                     <td className="px-4 sm:px-6 py-4">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-                          emp.active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'
+                          emp.active
+                            ? dark ? 'bg-green-500/10 text-green-400' : 'bg-green-100 text-green-700'
+                            : dark ? 'bg-red-500/10 text-red-400' : 'bg-red-100 text-red-700'
                         }`}
                       >
                         {emp.active ? 'Active' : 'Deactivated'}
@@ -239,7 +249,7 @@ export default function EmployeesTab() {
                       <div className="flex items-center gap-4">
                         <button
                           onClick={() => toggleActive(emp._id, !emp.active)}
-                          className="text-sm text-gray-400 hover:text-white underline whitespace-nowrap"
+                          className={`text-sm underline whitespace-nowrap ${dark ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}
                         >
                           {emp.active ? 'Deactivate' : 'Reactivate'}
                         </button>
@@ -252,7 +262,7 @@ export default function EmployeesTab() {
                             setResetSucceeded(false);
                             setShowResetPassword(false);
                           }}
-                          className="text-sm text-amber-400 hover:text-amber-300 underline whitespace-nowrap"
+                          className={`text-sm underline whitespace-nowrap ${dark ? 'text-amber-400 hover:text-amber-300' : 'text-amber-700 hover:text-amber-900'}`}
                         >
                           {resetEmployeeId === emp._id ? 'Close password' : 'Reset password'}
                         </button>
@@ -270,10 +280,10 @@ export default function EmployeesTab() {
                     </td>
                   </tr>
                   {resetEmployeeId === emp._id && (
-                    <tr className="border-t border-gray-800 bg-gray-950/60">
+                    <tr className={`border-t ${tableBorder} ${dark ? 'bg-gray-950/60' : 'bg-gray-50'}`}>
                       <td colSpan={4} className="px-4 py-4 sm:px-6">
                         <form onSubmit={(event) => resetEmployeePassword(event, emp._id)} className="max-w-xl space-y-3">
-                          <p className="text-sm font-semibold text-white">Set a new temporary password for {emp.name}</p>
+                          <p className={`text-sm font-semibold ${heading}`}>Set a new temporary password for {emp.name}</p>
                           <div className="relative">
                             <input
                               type={showResetPassword ? 'text' : 'password'}
@@ -283,19 +293,19 @@ export default function EmployeesTab() {
                               required
                               autoComplete="new-password"
                               placeholder="New temporary password (minimum 8 characters)"
-                              className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 pr-16 text-sm text-white placeholder-gray-500 outline-none focus:ring-2 focus:ring-amber-500"
+                              className={`w-full rounded-lg border px-4 py-3 pr-16 text-sm outline-none focus:ring-2 ${field}`}
                             />
                             <button
                               type="button"
                               onClick={() => setShowResetPassword((visible) => !visible)}
                               aria-label={showResetPassword ? 'Hide new temporary password' : 'Show new temporary password'}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-300 hover:text-white"
+                              className={`absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold ${dark ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}
                             >
                               {showResetPassword ? 'Hide' : 'Show'}
                             </button>
                           </div>
                           {resetMessage && (
-                            <p className={`text-sm ${resetSucceeded ? 'text-green-400' : 'text-red-400'}`} role={resetSucceeded ? 'status' : 'alert'}>
+                            <p className={`text-sm ${resetSucceeded ? dark ? 'text-green-400' : 'text-green-700' : dark ? 'text-red-400' : 'text-red-600'}`} role={resetSucceeded ? 'status' : 'alert'}>
                               {resetMessage}
                             </p>
                           )}

@@ -35,16 +35,74 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
     }
 
-    const consignments = await Consignment.find()
-      .sort({ createdAt: -1 })
-      .lean();
+    const requestedPage = Number.parseInt(req.nextUrl.searchParams.get('page') || '1', 10);
+    const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const pageSize = 25;
+    const search = req.nextUrl.searchParams.get('search')?.trim();
+    const status = req.nextUrl.searchParams.get('status') || '';
+    const date = req.nextUrl.searchParams.get('date') || '';
+    const pod = req.nextUrl.searchParams.get('pod') || '';
+    const statuses = ['Booked', 'In Transit', 'Out for Delivery', 'Delivered', 'Delayed'];
+    if (status && !statuses.includes(status)) {
+      return NextResponse.json({ success: false, error: 'Invalid consignment status' }, { status: 400 });
+    }
+    if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00.000Z`)))) {
+      return NextResponse.json({ success: false, error: 'Invalid consignment date' }, { status: 400 });
+    }
+    if (pod && pod !== 'uploaded' && pod !== 'missing') {
+      return NextResponse.json({ success: false, error: 'Invalid POD filter' }, { status: 400 });
+    }
 
-    // Collect every distinct *valid* user id referenced across all
-    // consignments (both createdBy and each tracking update's updatedBy).
+    const conditions: Record<string, unknown>[] = [];
+    if (status) conditions.push({ currentStatus: status });
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const expression = new RegExp(escapedSearch, 'i');
+      conditions.push({ $or: [
+        { cnsNumber: expression },
+        { consignorName: expression },
+        { consigneeName: expression },
+      ] });
+    }
+    if (date) {
+      const start = new Date(`${date}T00:00:00.000Z`);
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 1);
+      conditions.push({ date: { $gte: start, $lt: end } });
+    }
+    if (pod === 'uploaded') {
+      conditions.push({
+        $or: [
+          { podImages: { $exists: true, $ne: [] } },
+          { podImage: { $exists: true, $nin: ['', null] } },
+          { podRemarks: { $exists: true, $nin: ['', null] } },
+        ],
+      });
+    } else if (pod === 'missing') {
+      conditions.push({
+        $and: [
+          { $or: [{ podImages: { $exists: false } }, { podImages: { $size: 0 } }] },
+          { $or: [{ podImage: { $exists: false } }, { podImage: '' }, { podImage: null }] },
+          { $or: [{ podRemarks: { $exists: false } }, { podRemarks: '' }, { podRemarks: null }] },
+        ],
+      });
+    }
+    const filter = conditions.length ? { $and: conditions } : {};
+    const consignments = await Consignment.find(filter)
+      .select('-podImages -podImage -notificationLog -activityLog')
+      .sort({ date: -1, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize + 1)
+      .lean();
+    const hasNextPage = consignments.length > pageSize;
+    const pageConsignments = consignments.slice(0, pageSize);
+
+    // Collect the distinct valid user ids referenced on this page
+    // (both createdBy and each tracking update's updatedBy).
     // Anything that isn't a real ObjectId (legacy string values) is
     // skipped here and handled in the fallback below instead.
     const userIds = new Set<string>();
-    for (const c of consignments as any[]) {
+    for (const c of pageConsignments as any[]) {
       if (c.createdBy && mongoose.isValidObjectId(c.createdBy)) {
         userIds.add(String(c.createdBy));
       }
@@ -76,7 +134,7 @@ export async function GET(req: NextRequest) {
     };
 
     // Attach resolved user objects manually, same shape populate() would give
-    const enriched = (consignments as any[]).map((c) => ({
+    const enriched = (pageConsignments as any[]).map((c) => ({
       ...c,
       createdBy: resolveUser(c.createdBy),
       trackingUpdates: (c.trackingUpdates || []).map((u: any) => ({
@@ -88,6 +146,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       consignments: enriched,
+      pagination: { page, pageSize, hasNextPage },
     });
   } catch (error) {
     console.error('GET consignments error:', error);

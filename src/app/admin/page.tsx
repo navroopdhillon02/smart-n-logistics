@@ -519,7 +519,7 @@ export default function AdminDashboard() {
             EMPLOYEES TAB — head only
         ══════════════════════════════════════ */}
         {activeTab === 'employees' && isHead && (
-          <EmployeesTab />
+          <EmployeesTab theme={theme} />
         )}
 
         {activeTab === 'activity' && isHead && (

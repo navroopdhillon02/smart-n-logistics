@@ -4,8 +4,8 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Camera, FileText, X, Pencil, Trash2, Download } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Camera, FileText, X, Pencil, Trash2, Download, CalendarDays, ChevronDown } from 'lucide-react';
 
 
 const STATUS_COLORS: Record<string, string> = {
@@ -80,6 +80,13 @@ export default function ConsignmentsTab({
   const [view, setView] = useState<'list' | 'create' | 'update' | 'edit'>('list');
   const [editingCns, setEditingCns] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [podFilter, setPodFilter] = useState('');
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [page, setPage] = useState(1);
+  const [openingCns, setOpeningCns] = useState('');
+  const [listError, setListError] = useState('');
   const [submitMsg, setSubmitMsg] = useState('');
   const [reportDownloading, setReportDownloading] = useState(false);
   const [reportError, setReportError] = useState('');
@@ -103,6 +110,7 @@ export default function ConsignmentsTab({
 
   const podCameraInputRef = useRef<HTMLInputElement>(null);
   const podGalleryInputRef = useRef<HTMLInputElement>(null);
+  const dateFilterInputRef = useRef<HTMLInputElement>(null);
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
 const [deleting, setDeleting] = useState(false);
 const [deleteError, setDeleteError] = useState('');
@@ -149,21 +157,62 @@ const [deleteError, setDeleteError] = useState('');
     .reverse()
     .find((update: any) => update.status === 'Delivered');
 
-  const fetchConsignments = async () => {
+  const fetchConsignments = useCallback(async (requestedPage = page, search = searchTerm) => {
+    setLoading(true);
     try {
-      const res = await fetch('/api/consignments', {
+      const params = new URLSearchParams({
+        page: String(requestedPage),
+        search,
+        status: statusFilter,
+        date: dateFilter,
+        pod: podFilter,
+      });
+      const res = await fetch(`/api/consignments?${params}`, {
         headers: authHeaders(),
       });
       const data = await res.json();
-      if (data.success) setConsignments(data.consignments);
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not load consignments');
+      }
+      setConsignments(data.consignments);
+      setHasNextPage(data.pagination.hasNextPage);
+      setListError('');
     } catch (err) {
       console.error(err);
+      setListError(err instanceof Error ? err.message : 'Could not load consignments');
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateFilter, page, podFilter, searchTerm, statusFilter]);
 
-  useEffect(() => { fetchConsignments(); }, []);
+  useEffect(() => {
+    const debounce = setTimeout(() => {
+      fetchConsignments(page, searchTerm);
+    }, searchTerm ? 250 : 0);
+    return () => clearTimeout(debounce);
+  }, [fetchConsignments, page, searchTerm]);
+
+  const openConsignment = async (c: any, openPod = false) => {
+    setOpeningCns(c.cnsNumber);
+    setListError('');
+    try {
+      const res = await fetch(`/api/consignments/${encodeURIComponent(c.cnsNumber)}`, {
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Could not load consignment details');
+      }
+      setOpenPodOnSelect(openPod);
+      setSelected(data.consignment);
+      setView('update');
+    } catch (err) {
+      console.error(err);
+      setListError(err instanceof Error ? err.message : 'Could not load consignment details');
+    } finally {
+      setOpeningCns('');
+    }
+  };
 
   useEffect(() => {
     setLorryValue(selected?.lorryNo || '');
@@ -531,12 +580,6 @@ const addPodFiles = async (fileList: FileList | null) => {
     }
   };
 
-  const filtered = consignments.filter(c =>
-    c.cnsNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.consignorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.consigneeName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   if (view === 'list') return (
     <div>
             {isHead && deleteTarget && (
@@ -581,30 +624,58 @@ const addPodFiles = async (fileList: FileList | null) => {
           </div>
         </div>
       )}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+      <div className="flex flex-col lg:flex-row gap-3 mb-6">
         <input
           type="text"
           placeholder="Search CNS number, consignor, consignee..."
           value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
+          onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
           className={`flex-1 px-4 py-2 rounded-lg border text-sm ${input}`}
         />
         <button
           onClick={() => setView('create')}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg transition text-sm whitespace-nowrap"
+          className="w-full lg:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg transition text-sm whitespace-nowrap"
         >
           + New Consignment
         </button>
       </div>
 
+      {listError && (
+        <p className="mb-4 rounded-lg bg-red-100 px-4 py-3 text-sm font-semibold text-red-800" role="alert">
+          {listError}
+        </p>
+      )}
+
       {loading ? (
         <p className={sub}>Loading...</p>
-      ) : filtered.length === 0 ? (
+      ) : consignments.length === 0 ? (
         <div className={`${card} border rounded-lg p-6 sm:p-10 text-center`}>
-          <p className={`${sub} text-base sm:text-lg`}>No consignments found</p>
-          <button onClick={() => setView('create')} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-            Create First Consignment
-          </button>
+          <p className={`${sub} text-base sm:text-lg`}>
+            {searchTerm || statusFilter || dateFilter || podFilter ? 'No consignments match these filters' : 'No consignments found'}
+          </p>
+          {(searchTerm || statusFilter || dateFilter || podFilter) ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('');
+                setDateFilter('');
+                setPodFilter('');
+                setPage(1);
+              }}
+              className={`mt-4 rounded-lg border px-4 py-2 text-sm font-semibold ${
+                dark
+                  ? 'border-gray-400 text-white hover:bg-gray-700'
+                  : 'border-gray-400 text-gray-900 hover:bg-gray-100'
+              }`}
+            >
+              Clear filters
+            </button>
+          ) : (
+            <button onClick={() => setView('create')} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+              Create First Consignment
+            </button>
+          )}
         </div>
       ) : (
         <div className={`${card} border rounded-lg overflow-hidden`}>
@@ -616,15 +687,76 @@ const addPodFiles = async (fileList: FileList | null) => {
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">CNS No.</th>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">From</th>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">To</th>
-                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Status</th>
-                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Date</th>
+                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">
+                    <label className="relative inline-flex cursor-pointer items-center">
+                      <select
+                        aria-label="Filter consignments by status"
+                        value={statusFilter}
+                        onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+                        style={{ width: `${(statusFilter || 'Status').length + 3}ch` }}
+                        className={`cursor-pointer appearance-none bg-transparent py-0 pl-0 pr-5 text-sm font-semibold outline-none ${dark ? 'text-gray-200' : 'text-gray-700'}`}
+                      >
+                        <option className={dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'} value="">Status</option>
+                        {STATUSES.map(status => (
+                          <option className={dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'} key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className={`pointer-events-none absolute right-0 ${dark ? 'text-gray-200' : 'text-gray-700'}`} aria-hidden="true" />
+                    </label>
+                  </th>
+                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <span>Date</span>
+                      <button
+                        type="button"
+                        aria-label={dateFilter ? `Filter date: ${dateFilter}` : 'Filter consignments by date'}
+                        onClick={() => {
+                          const inputElement = dateFilterInputRef.current;
+                          if (!inputElement) return;
+                          if (typeof inputElement.showPicker === 'function') inputElement.showPicker();
+                          else inputElement.click();
+                        }}
+                        className={`relative inline-flex h-7 w-7 items-center justify-center rounded transition-colors ${
+                          dark ? 'text-gray-200 hover:bg-white/10' : 'text-gray-700 hover:bg-black/10'
+                        }`}
+                      >
+                        <CalendarDays size={16} aria-hidden="true" />
+                      </button>
+                      <input
+                        ref={dateFilterInputRef}
+                        type="date"
+                        tabIndex={-1}
+                        value={dateFilter}
+                        onChange={e => { setDateFilter(e.target.value); setPage(1); }}
+                        style={{ colorScheme: dark ? 'dark' : 'light' }}
+                        className="pointer-events-none absolute h-px w-px opacity-0"
+                      />
+                    </div>
+                  </th>
                   {isHead && <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Booked By</th>}
-                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Action</th>
+                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">
+                    <label className="relative inline-flex cursor-pointer items-center">
+                      <select
+                        aria-label="Filter consignments by POD availability"
+                        value={podFilter}
+                        onChange={e => { setPodFilter(e.target.value); setPage(1); }}
+                        style={{ width: `${(podFilter === 'uploaded' ? 'POD uploaded' : podFilter === 'missing' ? 'No POD' : 'Action').length + 3}ch` }}
+                        className={`cursor-pointer appearance-none bg-transparent py-0 pl-0 pr-5 text-sm font-semibold outline-none ${dark ? 'text-gray-200' : 'text-gray-700'}`}
+                      >
+                        <option className={dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'} value="">Action</option>
+                        <option className={dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'} value="uploaded">POD uploaded</option>
+                        <option className={dark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'} value="missing">No POD</option>
+                      </select>
+                      <ChevronDown size={14} className={`pointer-events-none absolute right-0 ${dark ? 'text-gray-200' : 'text-gray-700'}`} aria-hidden="true" />
+                    </label>
+                  </th>
                 </tr>
               </thead>
               <tbody className={`divide-y ${dark ? 'divide-gray-700' : 'divide-gray-200'}`}>
-                {filtered.map(c => {
-                  const hasPod = podImagesOf(c).length > 0 || !!c.podRemarks;
+                {consignments.map(c => {
+                  const hasPod = !!c.podUploadedAt || !!c.podRemarks || podImagesOf(c).length > 0;
                   const routeSnapshot = [...(c.trackingUpdates || [])].reverse()
                     .find((update: any) => update.fromLocation || update.toLocation);
                   const fromLocation = c.fromLocation || routeSnapshot?.fromLocation;
@@ -656,14 +788,16 @@ const addPodFiles = async (fileList: FileList | null) => {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => { setSelected(c); setView('update'); }}
+                            onClick={() => openConsignment(c)}
+                            disabled={openingCns === c.cnsNumber}
                             className="bg-gray-900 hover:bg-gray-700 text-white text-xs px-3 py-1.5 rounded font-semibold transition whitespace-nowrap"
                           >
-                            Update
+                            {openingCns === c.cnsNumber ? 'Loading...' : 'Update'}
                           </button>
                           {c.currentStatus === 'Delivered' && (
                             <button
-                              onClick={() => { setOpenPodOnSelect(true); setSelected(c); setView('update'); }}
+                              onClick={() => openConsignment(c, true)}
+                              disabled={openingCns === c.cnsNumber}
                               title={hasPod ? 'View / edit POD' : 'Add POD'}
                               className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded border transition whitespace-nowrap ${
                                 hasPod
@@ -698,6 +832,29 @@ const addPodFiles = async (fileList: FileList | null) => {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className={`flex items-center justify-between gap-3 border-t px-4 py-3 text-sm ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
+            <span className={sub}>
+              {consignments.length === 0 ? 'No consignments' : `Page ${page}`}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(current => Math.max(1, current - 1))}
+                disabled={page === 1 || loading}
+                className={`rounded border px-3 py-1.5 font-semibold disabled:opacity-50 ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage(current => current + 1)}
+                disabled={!hasNextPage || loading}
+                className={`rounded border px-3 py-1.5 font-semibold disabled:opacity-50 ${dark ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
+              >
+                Next
+              </button>
+            </div>
           </div>
         </div>
       )}
