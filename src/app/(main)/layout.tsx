@@ -10,14 +10,30 @@ export const metadata: Metadata = {
 
 const organizationSchema = {
   "@context": "https://schema.org",
-  "@type": ["Organization", "LocalBusiness"],
+  "@type": "LocalBusiness",
+  "@id": "https://www.smartnlogisticsservice.com/#business",
   name: "Smart N Logistics Service",
-  url: "https://www.smartnlogisticsservice.com",
+  url: "https://www.smartnlogisticsservice.com/",
   logo: "https://www.smartnlogisticsservice.com/logo1.svg",
+  image: "https://www.smartnlogisticsservice.com/logo1.svg",
   email: "info@smartnlogisticsservice.com",
   description:
     "Pune-based logistics and transport company providing ODC transportation, project cargo, full truckload, part load, container transportation, and pan-India logistics solutions.",
-  telephone: ["+91 7620541167", "+91 9813284560"],
+  telephone: "+91 7620541167",
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      telephone: "+91 7620541167",
+      contactType: "customer service",
+      availableLanguage: ["English", "Hindi", "Marathi"],
+    },
+    {
+      "@type": "ContactPoint",
+      telephone: "+91 9813284560",
+      contactType: "customer service",
+      availableLanguage: ["English", "Hindi", "Marathi"],
+    },
+  ],
   address: {
     "@type": "PostalAddress",
     streetAddress: "Nirman Arcade, 17/1/1, Shop No. B-22, Pradhikaran, Nigdi",
@@ -30,20 +46,14 @@ const organizationSchema = {
     "@type": "Country",
     name: "India",
   },
-  serviceType: [
+  knowsAbout: [
     "ODC transportation",
     "Project cargo",
     "Full truckload transportation",
     "Part load transportation",
     "Container transportation",
     "Pan-India logistics",
-  ],
-  knowsAbout: [
     "Freight transportation",
-    "ODC transportation",
-    "Project cargo",
-    "Full truckload transportation",
-    "Part load transportation",
     "Shipment tracking",
   ],
 };
