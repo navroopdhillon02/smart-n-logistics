@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://smartnlogisticsservice.com"),
+  metadataBase: new URL("https://www.smartnlogisticsservice.com"),
   title: {
     default: "Smart N Logistics Service | Freight & Transportation Across India",
     template: "%s | Smart N Logistics Service",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     title: "Smart N Logistics Service | Freight & Transportation Across India",
     description:
       "Freight transportation across India, specializing in ODC, project cargo, full truckload, part load, and online shipment tracking.",
-    url: "https://smartnlogisticsservice.com",
+    url: "https://www.smartnlogisticsservice.com",
   },
   twitter: {
     card: "summary",

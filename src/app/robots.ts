@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin/", "/api/"],
     },
-    sitemap: "https://smartnlogisticsservice.com/sitemap.xml",
-    host: "https://smartnlogisticsservice.com",
+    sitemap: "https://www.smartnlogisticsservice.com/sitemap.xml",
+    host: "https://www.smartnlogisticsservice.com",
   };
 }

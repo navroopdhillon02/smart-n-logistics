@@ -12,7 +12,7 @@ const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Smart N Logistics Service",
-  url: "https://smartnlogisticsservice.com",
+  url: "https://www.smartnlogisticsservice.com",
   email: "info@smartnlogisticsservice.com",
   description:
     "Freight transportation and logistics services across India, including ODC, project cargo, full truckload, and part load.",
