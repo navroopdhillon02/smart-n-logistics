@@ -3,13 +3,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import AnimatedSection from '../components/AnimatedSection';
-import RotatingWord from '../components/RotatingWord';
 import ServicesShowcase from '../components/ServicesShowcase';
 import DigitReelStat from '../components/Digitreelstat';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import TechnologySection from '../components/TechnologySection';
 
 /* ── Icons (inline SVG, no emoji) ────────────────────────── */
 type IconProps = { className?: string };
@@ -114,8 +112,6 @@ const whyChooseUs = [
   { title: 'Competitive & Transparent Pricing', desc: 'Efficient logistics solutions without compromising reliability.', isNew: false },
 ];
 
-const heroWords = ['ODC Cargo', 'Full Truckloads', 'Container Freight', 'Project Cargo'];
-
 export default function Home() {
   const router = useRouter();
   const [cns, setCns] = useState('');
@@ -154,21 +150,16 @@ export default function Home() {
 
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12 xl:px-20 text-white text-left relative z-10">
           <div className="w-full max-w-2xl">
-            {/* Brand name */}
             <AnimatedSection delay={50} direction="none">
-             <p className="mb-4 text-2xl min-[380px]:text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white break-words">
+              <h1 className="mb-4 text-[clamp(2.8rem,10vw,4.5rem)] font-extrabold tracking-tight leading-[1.1] text-white break-words">
                 Smart <span className="text-amber-400">N</span> Logistics Service
-              </p>
+              </h1>
             </AnimatedSection>
             
-            {/* Headline */}
             <AnimatedSection delay={200} direction="none">
-              <h1 className="text-[clamp(2.8rem,10vw,4.5rem)] font-extrabold mb-5 sm:mb-6 leading-[1.1] tracking-tight break-words">
-                Moving{' '}
-                <RotatingWord words={heroWords} className="text-amber-400" />
-                <br />
-                forward.
-              </h1>
+              <p className="text-2xl sm:text-3xl font-bold mb-5 sm:mb-6 leading-tight tracking-tight text-amber-400">
+                Reliable Logistics &amp; Transport Solutions Across India
+              </p>
             </AnimatedSection>
 
             {/* Paragraph */}

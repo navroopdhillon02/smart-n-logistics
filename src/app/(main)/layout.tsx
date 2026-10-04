@@ -10,16 +10,34 @@ export const metadata: Metadata = {
 
 const organizationSchema = {
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": ["Organization", "LocalBusiness"],
   name: "Smart N Logistics Service",
   url: "https://www.smartnlogisticsservice.com",
+  logo: "https://www.smartnlogisticsservice.com/logo1.svg",
   email: "info@smartnlogisticsservice.com",
   description:
-    "Freight transportation and logistics services across India, including ODC, project cargo, full truckload, and part load.",
+    "Pune-based logistics and transport company providing ODC transportation, project cargo, full truckload, part load, container transportation, and pan-India logistics solutions.",
+  telephone: ["+91 7620541167", "+91 9813284560"],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Nirman Arcade, 17/1/1, Shop No. B-22, Pradhikaran, Nigdi",
+    addressLocality: "Pune",
+    postalCode: "411044",
+    addressRegion: "Maharashtra",
+    addressCountry: "IN",
+  },
   areaServed: {
     "@type": "Country",
     name: "India",
   },
+  serviceType: [
+    "ODC transportation",
+    "Project cargo",
+    "Full truckload transportation",
+    "Part load transportation",
+    "Container transportation",
+    "Pan-India logistics",
+  ],
   knowsAbout: [
     "Freight transportation",
     "ODC transportation",

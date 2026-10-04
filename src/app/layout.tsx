@@ -15,25 +15,25 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.smartnlogisticsservice.com"),
   title: {
-    default: "Smart N Logistics Service | Freight & Transportation Across India",
+    default: "Smart N Logistics Service | Logistics & Transport Company in Pune",
     template: "%s | Smart N Logistics Service",
   },
   description:
-    "Smart N Logistics Service provides freight transportation across India, including ODC, project cargo, full truckload, part load, and shipment tracking.",
+    "Smart N Logistics Service is a Pune-based logistics and transport company providing ODC transportation, project cargo, full truckload, part load, container transportation and pan-India logistics solutions.",
   openGraph: {
     type: "website",
     siteName: "Smart N Logistics Service",
     locale: "en_IN",
-    title: "Smart N Logistics Service | Freight & Transportation Across India",
+    title: "Smart N Logistics Service | Logistics & Transport Company in Pune",
     description:
-      "Freight transportation across India, specializing in ODC, project cargo, full truckload, part load, and online shipment tracking.",
+      "Smart N Logistics Service is a Pune-based logistics and transport company providing ODC transportation, project cargo, full truckload, part load, container transportation and pan-India logistics solutions.",
     url: "https://www.smartnlogisticsservice.com",
   },
   twitter: {
     card: "summary",
-    title: "Smart N Logistics Service | Freight & Transportation Across India",
+    title: "Smart N Logistics Service | Logistics & Transport Company in Pune",
     description:
-      "Freight transportation across India, specializing in ODC, project cargo, full truckload, part load, and online shipment tracking.",
+      "Smart N Logistics Service is a Pune-based logistics and transport company providing ODC transportation, project cargo, full truckload, part load, container transportation and pan-India logistics solutions.",
   },
 };
 
