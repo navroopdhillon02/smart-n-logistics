@@ -13,8 +13,28 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Smart N Logistics - Premier Logistics Solutions",
-  description: "Reliable, fast, and professional logistics services across India",
+  metadataBase: new URL("https://smartnlogisticsservice.com"),
+  title: {
+    default: "Smart N Logistics Service | Freight & Transportation Across India",
+    template: "%s | Smart N Logistics Service",
+  },
+  description:
+    "Smart N Logistics Service provides freight transportation across India, including ODC, project cargo, full truckload, part load, and shipment tracking.",
+  openGraph: {
+    type: "website",
+    siteName: "Smart N Logistics Service",
+    locale: "en_IN",
+    title: "Smart N Logistics Service | Freight & Transportation Across India",
+    description:
+      "Freight transportation across India, specializing in ODC, project cargo, full truckload, part load, and online shipment tracking.",
+    url: "https://smartnlogisticsservice.com",
+  },
+  twitter: {
+    card: "summary",
+    title: "Smart N Logistics Service | Freight & Transportation Across India",
+    description:
+      "Freight transportation across India, specializing in ODC, project cargo, full truckload, part load, and online shipment tracking.",
+  },
 };
 
 export default function RootLayout({
