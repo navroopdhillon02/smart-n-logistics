@@ -614,8 +614,8 @@ const addPodFiles = async (fileList: FileList | null) => {
               <thead>
                 <tr className={dark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">CNS No.</th>
-                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">From</th>
-                  <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">To</th>
+                  <th className="px-4 py-3 text-left text-lg sm:text-xl font-bold whitespace-nowrap">From</th>
+                  <th className="px-4 py-3 text-left text-lg sm:text-xl font-bold whitespace-nowrap">To</th>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Status</th>
                   <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Date</th>
                   {isHead && <th className="px-4 py-3 text-left font-semibold whitespace-nowrap">Booked By</th>}
