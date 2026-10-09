@@ -208,8 +208,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const bookingDate = body.date ? new Date(body.date) : new Date();
+
     const consignment = await Consignment.create({
       ...body,
+      date: bookingDate,
       cnsNumber: body.cnsNumber.trim(),
       fromLocation: fromLocation.toUpperCase(),
       toLocation: toLocation.toUpperCase(),
@@ -223,7 +226,7 @@ export async function POST(req: NextRequest) {
           fromLocation: fromLocation.toUpperCase(),
           toLocation: toLocation.toUpperCase(),
           updatedBy: authUser.userId,
-          timestamp: new Date(),
+          timestamp: bookingDate,
         },
       ],
     });

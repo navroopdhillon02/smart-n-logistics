@@ -24,6 +24,12 @@ function localDateTimeValue(date = new Date()): string {
   return localDate.toISOString().slice(0, 16);
 }
 
+function bookingDateTimeValue(value?: string | Date): string {
+  if (!value) return localDateTimeValue();
+  const bookingDate = value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
+  return `${bookingDate}T00:00`;
+}
+
 function formatUpdateDateTime(value?: string | Date): string {
   if (!value) return 'Date and time unavailable';
   return new Date(value).toLocaleString('en-IN', {
@@ -205,6 +211,10 @@ const [deleteError, setDeleteError] = useState('');
       }
       setOpenPodOnSelect(openPod);
       setSelected(data.consignment);
+      setUpdateForm(current => ({
+        ...current,
+        timestamp: bookingDateTimeValue(data.consignment.date),
+      }));
       setView('update');
     } catch (err) {
       console.error(err);
